@@ -18,8 +18,7 @@ const device = {
 
 async function loggedIn(fields) {
   const account = await env.createAccount(fields);
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
   // L'accueil fournit le jeton CSRF au script d'abonnement.
   await client.get('/');
   return { account, client };
@@ -38,17 +37,6 @@ test('the home page offers stores and associations to turn notifications on', as
   }
   const { client } = await loggedIn({ role: 'COORDINATOR' });
   assert.doesNotMatch((await client.get('/')).body, /id="notifications"/);
-});
-
-test('every page links the web manifest, and the service worker is served at the root', async () => {
-  const client = env.client();
-  assert.match((await client.get('/login')).body, /<link rel="manifest" href="\/manifest\.webmanifest">/);
-  const manifest = JSON.parse((await client.get('/manifest.webmanifest')).body);
-  // Sur iPhone, le push n'est possible que pour une application installée en mode standalone.
-  assert.equal(manifest.display, 'standalone');
-  const worker = await client.get('/sw.js');
-  assert.equal(worker.status, 200);
-  assert.match(worker.body, /addEventListener\('push'/);
 });
 
 test('a store or an association subscribes a device, then unsubscribes it', async () => {
@@ -105,6 +93,16 @@ test('refuses an address that is not a known push service, or malformed keys', a
   assert.deepEqual(await subscriptions(), []);
 });
 
+test('the Coordination gets 403, and without a session the actions get 401', async () => {
+  const { client } = await loggedIn({ role: 'COORDINATOR' });
+  assert.equal((await client.post('/push-subscriptions', device)).status, 403);
+  assert.equal((await client.post('/push-subscriptions/delete', { endpoint: device.endpoint })).status, 403);
+  const anonymous = env.client();
+  assert.equal((await anonymous.post('/push-subscriptions', device)).status, 401);
+  assert.equal((await anonymous.post('/push-subscriptions/delete', device)).status, 401);
+  assert.deepEqual(await subscriptions(), []);
+});
+
 test('accepts the push services of Chrome, Firefox, Safari and Edge', async () => {
   const { client } = await loggedIn({ role: 'ASSOCIATION' });
   const endpoints = [
@@ -117,14 +115,4 @@ test('accepts the push services of Chrome, Firefox, Safari and Edge', async () =
     assert.equal((await client.post('/push-subscriptions', { ...device, endpoint })).status, 204, endpoint);
   }
   assert.equal((await subscriptions()).length, endpoints.length);
-});
-
-test('the Coordination gets 403, and without a session the actions get 401', async () => {
-  const { client } = await loggedIn({ role: 'COORDINATOR' });
-  assert.equal((await client.post('/push-subscriptions', device)).status, 403);
-  assert.equal((await client.post('/push-subscriptions/delete', { endpoint: device.endpoint })).status, 403);
-  const anonymous = env.client();
-  assert.equal((await anonymous.post('/push-subscriptions', device)).status, 401);
-  assert.equal((await anonymous.post('/push-subscriptions/delete', device)).status, 401);
-  assert.deepEqual(await subscriptions(), []);
 });

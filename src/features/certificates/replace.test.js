@@ -9,21 +9,16 @@ before(async () => {
 beforeEach(() => env.reset());
 after(() => env.close());
 
-let tokenCount = 0;
-async function insertBatch(storeId, { nature = 'Pain', status = 'COLLECTED', collectedAt = '2026-11-10T12:00:00Z' } = {}) {
-  tokenCount += 1;
-  const { rows } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at, collected_at, expired_at)
-     VALUES ($1, $2, 4, 'cagettes', 10, 20, '2026-12-31', 'DLC',
-             '2026-11-03T14:00+01', '2026-11-03T18:00+01', 'AMBIENT', $3, $4, '2026-11-02T09:00:00Z', $5, $6)
-     RETURNING id`,
-    [storeId, nature, status, `token-${tokenCount}`, status === 'COLLECTED' ? collectedAt : null,
-      status === 'EXPIRED' ? '2026-11-03T18:05+01' : null],
-  );
-  return rows[0].id;
-}
+// Lot collecté le 10 novembre, comme les lots d'une attestation ; chaque test remplace ce qui l'intéresse.
+const collectedBatch = (storeId, fields) => env.insertBatch(storeId, {
+  nature: 'Pain',
+  status: 'COLLECTED',
+  weight_kg: 10,
+  value_eur: 20,
+  expiry_date: '2026-12-31',
+  collected_at: '2026-11-10T12:00:00Z',
+  ...fields,
+});
 
 const NOVEMBER = { period_start: '2026-11-01', period_end: '2026-11-30' };
 
@@ -31,8 +26,7 @@ async function setup() {
   env.clock.set('2026-11-20T10:00:00Z');
   const store = await env.createAccount({ role: 'STORE' });
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(coordinator.email, coordinator.password);
+  const client = await env.loginAs(coordinator);
   await client.get('/');
   return { store, client };
 }
@@ -49,8 +43,8 @@ const frozenBatches = async (certificateId) => (await env.db.query(
 
 test('cancelling a certified batch warns first and changes nothing until the coordination confirms', async () => {
   const { store, client } = await setup();
-  const kept = await insertBatch(store.id, { nature: 'Pain' });
-  const cancelled = await insertBatch(store.id, { nature: 'Lait' });
+  const kept = await collectedBatch(store.id, { nature: 'Pain' });
+  const cancelled = await collectedBatch(store.id, { nature: 'Lait' });
   await issue(client, store);
 
   const warning = await cancel(client, cancelled);
@@ -77,8 +71,8 @@ test('cancelling a certified batch warns first and changes nothing until the coo
 
 test('a late pickup inside the period of an issued certificate replaces it, and the store still reads the old one', async () => {
   const { store, client } = await setup();
-  const first = await insertBatch(store.id);
-  const late = await insertBatch(store.id, { status: 'EXPIRED' });
+  const first = await collectedBatch(store.id);
+  const late = await collectedBatch(store.id, { status: 'EXPIRED', collected_at: null, expired_at: '2026-11-03T18:05+01' });
   await env.db.query(
     "INSERT INTO reservation (batch_id, association_id, reserved_at, reserved_by_name) VALUES ($1, $2, '2026-11-02T10:00:00Z', 'Awa')",
     [late, (await env.createAccount({ role: 'ASSOCIATION' })).id],
@@ -106,7 +100,7 @@ test('a late pickup inside the period of an issued certificate replaces it, and 
 
 test('cancelling the last batch of a certificate marks it REPLACED without an empty replacement', async () => {
   const { store, client } = await setup();
-  const only = await insertBatch(store.id);
+  const only = await collectedBatch(store.id);
   await issue(client, store);
 
   assert.equal((await cancel(client, only, { confirm: 1 })).status, 303);
@@ -118,10 +112,10 @@ test('cancelling the last batch of a certificate marks it REPLACED without an em
 
 test('operations that do not change a certificate never warn', async () => {
   const { store, client } = await setup();
-  await insertBatch(store.id);
-  const declared = await insertBatch(store.id, { status: 'DECLARED' });
+  await collectedBatch(store.id);
+  const declared = await collectedBatch(store.id, { status: 'DECLARED', collected_at: null });
   const otherStore = await env.createAccount({ role: 'STORE' });
-  const elsewhere = await insertBatch(otherStore.id);
+  const elsewhere = await collectedBatch(otherStore.id);
   await issue(client, store);
 
   assert.equal((await cancel(client, declared)).status, 303);

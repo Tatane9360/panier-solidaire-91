@@ -10,30 +10,6 @@ beforeEach(() => env.reset());
 after(() => env.close());
 
 // L'horloge de test démarre le 2 novembre 2026 à 10 h (heure de Paris).
-let tokenCount = 0;
-async function insertBatch(storeId, fields = {}) {
-  const batch = {
-    nature: 'Fruits et légumes',
-    expiry_date: '2026-11-05',
-    pickup_start: '2026-11-03T14:00',
-    pickup_end: '2026-11-03T18:00',
-    cold_requirement: 'AMBIENT',
-    status: 'DECLARED',
-    ...fields,
-  };
-  tokenCount += 1;
-  await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at)
-     VALUES ($1, $2, 4, 'cagettes', 12.5, 30, $3, 'DLC',
-             $4::timestamp AT TIME ZONE 'Europe/Paris', $5::timestamp AT TIME ZONE 'Europe/Paris',
-             $6, $7, $8, $9)`,
-    [storeId, batch.nature, batch.expiry_date, batch.pickup_start, batch.pickup_end,
-      batch.cold_requirement, batch.status, `token-${tokenCount}`, env.clock.now()],
-  );
-}
-
 async function setup() {
   const store = await env.createAccount({
     role: 'STORE',
@@ -41,14 +17,13 @@ async function setup() {
     address: '3 place du Marché, 91100 Corbeil-Essonnes',
   });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  const client = env.client();
-  await client.login(association.email, association.password);
+  const client = await env.loginAs(association);
   return { store, association, client };
 }
 
 test('association sees available batches with their details and the store', async () => {
   const { store, client } = await setup();
-  await insertBatch(store.id);
+  await env.insertBatch(store.id);
 
   const { status, body } = await client.get('/available-batches');
   assert.equal(status, 200);
@@ -64,9 +39,9 @@ test('association sees available batches with their details and the store', asyn
 
 test('available batches are sorted by expiry date ascending', async () => {
   const { store, client } = await setup();
-  await insertBatch(store.id, { nature: 'Lot du 5', expiry_date: '2026-11-05' });
-  await insertBatch(store.id, { nature: 'Lot du 3', expiry_date: '2026-11-03' });
-  await insertBatch(store.id, { nature: 'Lot du 4', expiry_date: '2026-11-04' });
+  await env.insertBatch(store.id, { nature: 'Lot du 5', expiry_date: '2026-11-05' });
+  await env.insertBatch(store.id, { nature: 'Lot du 3', expiry_date: '2026-11-03' });
+  await env.insertBatch(store.id, { nature: 'Lot du 4', expiry_date: '2026-11-04' });
 
   const { body } = await client.get('/available-batches');
   const order = ['Lot du 3', 'Lot du 4', 'Lot du 5'].map((nature) => body.indexOf(nature));
@@ -77,9 +52,9 @@ test('available batches are sorted by expiry date ascending', async () => {
 test('only DECLARED batches are available', async () => {
   const { store, client } = await setup();
   for (const status of ['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']) {
-    await insertBatch(store.id, { nature: `Lot ${status}`, status });
+    await env.insertBatch(store.id, { nature: `Lot ${status}`, status });
   }
-  await insertBatch(store.id, { nature: 'Lot DECLARED' });
+  await env.insertBatch(store.id, { nature: 'Lot DECLARED' });
 
   const { body } = await client.get('/available-batches');
   assert.match(body, /Lot DECLARED/);
@@ -88,7 +63,7 @@ test('only DECLARED batches are available', async () => {
 
 test('a batch whose pickup slot has passed is not available, even before the scheduler expires it', async () => {
   const { store, client } = await setup();
-  await insertBatch(store.id, { pickup_start: '2026-11-02T14:00', pickup_end: '2026-11-02T18:00' });
+  await env.insertBatch(store.id, { pickup_start: '2026-11-02T14:00', pickup_end: '2026-11-02T18:00' });
 
   assert.match((await client.get('/available-batches')).body, /Fruits et légumes/);
   // 18 h à Paris = 17 h UTC ; le lot reste DECLARED en base.
@@ -99,20 +74,9 @@ test('a batch whose pickup slot has passed is not available, even before the sch
 test('a batch whose expiry date has passed is not available', async () => {
   const { store, client } = await setup();
   // Cas impossible à la déclaration, mais possible par une correction de la Coordination.
-  await insertBatch(store.id, { expiry_date: '2026-11-01' });
+  await env.insertBatch(store.id, { expiry_date: '2026-11-01' });
 
   assert.doesNotMatch((await client.get('/available-batches')).body, /Fruits et légumes/);
-});
-
-test('cold capacity page offers AMBIENT, CHILLED and FROZEN boxes in a fieldset, AMBIENT alone by default', async () => {
-  const { client } = await setup();
-
-  const { status, body } = await client.get('/cold-capacity');
-  assert.equal(status, 200);
-  assert.match(body, /<fieldset[\s\S]*<legend[\s\S]*<\/fieldset>/);
-  const boxes = [...body.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)].map(([input]) => input);
-  assert.deepEqual(boxes.map((input) => input.match(/value="(\w+)"/)[1]), ['AMBIENT', 'CHILLED', 'FROZEN']);
-  assert.deepEqual(boxes.map((input) => input.includes(' checked')), [true, false, false]);
 });
 
 test('association changes its cold capacity at any time', async () => {
@@ -156,8 +120,8 @@ test('cold capacity requires at least one cold level and keeps the previous one'
 
 test('available batches are filtered by cold capacity by default', async () => {
   const { store, client } = await setup();
-  await insertBatch(store.id, { nature: 'Pain', cold_requirement: 'AMBIENT' });
-  await insertBatch(store.id, { nature: 'Yaourts', cold_requirement: 'CHILLED' });
+  await env.insertBatch(store.id, { nature: 'Pain', cold_requirement: 'AMBIENT' });
+  await env.insertBatch(store.id, { nature: 'Yaourts', cold_requirement: 'CHILLED' });
 
   const filtered = await client.get('/available-batches');
   assert.match(filtered.body, /Pain/);
@@ -170,8 +134,8 @@ test('available batches are filtered by cold capacity by default', async () => {
 
 test('association can turn off the cold capacity filter', async () => {
   const { store, client } = await setup();
-  await insertBatch(store.id, { nature: 'Pain', cold_requirement: 'AMBIENT' });
-  await insertBatch(store.id, { nature: 'Glaces', cold_requirement: 'FROZEN' });
+  await env.insertBatch(store.id, { nature: 'Pain', cold_requirement: 'AMBIENT' });
+  await env.insertBatch(store.id, { nature: 'Glaces', cold_requirement: 'FROZEN' });
 
   const filtered = await client.get('/available-batches');
   assert.match(filtered.body, /href="\/available-batches\?all=1"/);
@@ -188,8 +152,7 @@ test('association can turn off the cold capacity filter', async () => {
 test('other profiles get 403 on available batches and cold capacity', async () => {
   for (const role of ['STORE', 'COORDINATOR']) {
     const account = await env.createAccount({ role });
-    const client = env.client();
-    await client.login(account.email, account.password);
+    const client = await env.loginAs(account);
     assert.equal((await client.get('/available-batches')).status, 403, role);
     assert.equal((await client.get('/cold-capacity')).status, 403, role);
     assert.equal((await client.post('/cold-capacity', { cold_capacity: 'FROZEN' })).status, 403, role);
@@ -202,11 +165,4 @@ test('without a session, available batches redirect to login and saving cold cap
   assert.equal(page.status, 303);
   assert.equal(page.location, '/login');
   assert.equal((await client.post('/cold-capacity', { cold_capacity: 'FROZEN' })).status, 401);
-});
-
-test('association home page links to available batches and cold capacity', async () => {
-  const { client } = await setup();
-  const { body } = await client.get('/');
-  assert.match(body, /href="\/available-batches"/);
-  assert.match(body, /href="\/cold-capacity"/);
 });

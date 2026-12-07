@@ -77,8 +77,7 @@ test('registration cannot create a COORDINATOR account', async () => {
 
 async function loginAsCoordinator() {
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(coordinator.email, coordinator.password);
+  const client = await env.loginAs(coordinator);
   return { coordinator, client };
 }
 
@@ -161,18 +160,6 @@ test('refusing a registration records the optional reason and emails it to the a
   assert.doesNotMatch((await client.get('/registrations')).body, /Épicerie du Marché/);
 });
 
-test('refusing without a reason is allowed', async () => {
-  const { client } = await loginAsCoordinator();
-  await register(env.client());
-  const id = await pendingAccountId();
-
-  await client.get('/registrations');
-  assert.equal((await client.post(`/registrations/${id}/refuse`, { refusal_reason: '' })).status, 303);
-  const { rows } = await env.db.query('SELECT status, refusal_reason FROM account WHERE id = $1', [id]);
-  assert.deepEqual(rows, [{ status: 'REFUSED', refusal_reason: null }]);
-  assert.doesNotMatch(env.mailbox.sent[0].text, /Motif/);
-});
-
 test('an email failure is logged and does not block the decision', async (t) => {
   const { client } = await loginAsCoordinator();
   await register(env.client());
@@ -209,8 +196,7 @@ for (const role of ['STORE', 'ASSOCIATION']) {
     const account = await env.createAccount({ role });
     await register(env.client());
     const id = await pendingAccountId();
-    const client = env.client();
-    await client.login(account.email, account.password);
+    const client = await env.loginAs(account);
 
     assert.equal((await client.get('/registrations')).status, 403);
     assert.equal((await client.post(`/registrations/${id}/approve`)).status, 403);
@@ -243,10 +229,21 @@ test('email is case-insensitive: same address with other case is refused, login 
   assert.equal(login.status, 303);
 });
 
+test('refusing without a reason is allowed', async () => {
+  const { client } = await loginAsCoordinator();
+  await register(env.client());
+  const id = await pendingAccountId();
+
+  await client.get('/registrations');
+  assert.equal((await client.post(`/registrations/${id}/refuse`, { refusal_reason: '' })).status, 303);
+  const { rows } = await env.db.query('SELECT status, refusal_reason FROM account WHERE id = $1', [id]);
+  assert.deepEqual(rows, [{ status: 'REFUSED', refusal_reason: null }]);
+  assert.doesNotMatch(env.mailbox.sent[0].text, /Motif/);
+});
+
 test('logged-in account opening registration is told to log out first and cannot register', async () => {
   const account = await env.createAccount({ organization_name: 'Boulangerie du Centre' });
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
 
   const form = await client.get('/register');
   assert.equal(form.status, 200);

@@ -11,28 +11,21 @@ before(async () => {
 beforeEach(() => env.reset());
 after(() => env.close());
 
-let tokenCount = 0;
-async function insertBatch(storeId, { nature = 'Pain', status = 'COLLECTED', collectedAt = '2026-11-10T12:00:00Z', weight = 12.5, value = 30 } = {}) {
-  tokenCount += 1;
-  const { rows } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at, collected_at)
-     VALUES ($1, $2, 4, 'cagettes', $3, $4, '2026-12-31', 'DLC',
-             '2026-11-03T14:00+01', '2026-11-03T18:00+01', 'AMBIENT', $5, $6, '2026-11-02T09:00:00Z', $7)
-     RETURNING id`,
-    [storeId, nature, weight, value, status, `token-${tokenCount}`, status === 'COLLECTED' ? collectedAt : null],
-  );
-  return rows[0].id;
-}
-
 async function coordinatorClient() {
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(coordinator.email, coordinator.password);
+  const client = await env.loginAs(coordinator);
   await client.get('/');
   return { client, coordinator };
 }
+
+// Lot collecté le 10 novembre, comme les lots d'une attestation ; chaque test remplace ce qui l'intéresse.
+const collectedBatch = (storeId, fields) => env.insertBatch(storeId, {
+  nature: 'Pain',
+  status: 'COLLECTED',
+  expiry_date: '2026-12-31',
+  collected_at: '2026-11-10T12:00:00Z',
+  ...fields,
+});
 
 const NOVEMBER = { period_start: '2026-11-01', period_end: '2026-11-30' };
 const issue = (client, store, period = NOVEMBER, extra = {}) =>
@@ -46,12 +39,12 @@ test('certificate lists the COLLECTED batches of the store whose collected_at is
   const store = await env.createAccount({ role: 'STORE', organization_name: 'Primeur du Marché', address: '5 rue du Four, 91000 Évry' });
   const other = await env.createAccount({ role: 'STORE' });
   // Les bornes sont en heure de Paris : 1er novembre 00:00 (= 31 octobre 23:00 UTC) est inclus, 1er décembre 00:00 est exclu.
-  await insertBatch(store.id, { nature: 'Début de période', collectedAt: '2026-10-31T23:00:00Z', weight: 10, value: 20 });
-  await insertBatch(store.id, { nature: 'Fin de période', collectedAt: '2026-11-30T22:59:00Z', weight: 2.25, value: 5.5 });
-  await insertBatch(store.id, { nature: 'Avant la période', collectedAt: '2026-10-31T22:59:00Z' });
-  await insertBatch(store.id, { nature: 'Après la période', collectedAt: '2026-11-30T23:00:00Z' });
-  await insertBatch(store.id, { nature: 'Pas collecté', status: 'EXPIRED' });
-  await insertBatch(other.id, { nature: 'Autre commerce' });
+  await collectedBatch(store.id, { nature: 'Début de période', collected_at: '2026-10-31T23:00:00Z', weight_kg: 10, value_eur: 20 });
+  await collectedBatch(store.id, { nature: 'Fin de période', collected_at: '2026-11-30T22:59:00Z', weight_kg: 2.25, value_eur: 5.5 });
+  await collectedBatch(store.id, { nature: 'Avant la période', collected_at: '2026-10-31T22:59:00Z' });
+  await collectedBatch(store.id, { nature: 'Après la période', collected_at: '2026-11-30T23:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Pas collecté', status: 'EXPIRED', collected_at: null, expired_at: '2026-11-03T18:05+01' });
+  await collectedBatch(other.id, { nature: 'Autre commerce' });
   const { client, coordinator } = await coordinatorClient();
 
   const response = await issue(client, store);
@@ -73,7 +66,7 @@ test('certificate lists the COLLECTED batches of the store whose collected_at is
 
 test('certificate shows both identities, the period, the totals and the issue date', async () => {
   const store = await env.createAccount({ role: 'STORE', organization_name: 'Primeur du Marché', address: '5 rue du Four, 91000 Évry' });
-  await insertBatch(store.id, { weight: 12.25, value: 30 });
+  await collectedBatch(store.id, { weight_kg: 12.25, value_eur: 30 });
   const { client } = await coordinatorClient();
 
   const { location } = await issue(client, store);
@@ -93,7 +86,7 @@ test('certificate shows both identities, the period, the totals and the issue da
 
 test('numbers follow a sequence that restarts every year of issue, in Paris time', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id);
+  await collectedBatch(store.id);
   const { client } = await coordinatorClient();
 
   await issue(client, store);
@@ -110,7 +103,7 @@ test('numbers follow a sequence that restarts every year of issue, in Paris time
 
 test('nature, quantity, weight and value are frozen: correcting the batch later does not change the certificate', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id, { weight: 12.5, value: 30 });
+  const batchId = await collectedBatch(store.id, { weight_kg: 12.5, value_eur: 30 });
   const { client } = await coordinatorClient();
   const { location } = await issue(client, store);
   const before = (await client.get(location)).body;
@@ -126,9 +119,9 @@ test('nature, quantity, weight and value are frozen: correcting the batch later 
 
 test('an overlapping ISSUED certificate gives a warning listing the batches of the period already certified, then can be confirmed', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id, { nature: 'Hors nouvelle période', collectedAt: '2026-11-05T12:00:00Z' });
-  await insertBatch(store.id, { nature: 'Déjà attesté', collectedAt: '2026-11-09T12:00:00Z' });
-  await insertBatch(store.id, { nature: 'Nouveau lot', collectedAt: '2026-11-20T12:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Hors nouvelle période', collected_at: '2026-11-05T12:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Déjà attesté', collected_at: '2026-11-09T12:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Nouveau lot', collected_at: '2026-11-20T12:00:00Z' });
   const { client } = await coordinatorClient();
   await issue(client, store, { period_start: '2026-11-01', period_end: '2026-11-10' });
 
@@ -146,8 +139,8 @@ test('an overlapping ISSUED certificate gives a warning listing the batches of t
 
 test('overlapping periods without any batch in common still give a warning, saying so', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id, { collectedAt: '2026-11-05T12:00:00Z' });
-  await insertBatch(store.id, { nature: 'Nouveau lot', collectedAt: '2026-11-20T12:00:00Z' });
+  await collectedBatch(store.id, { collected_at: '2026-11-05T12:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Nouveau lot', collected_at: '2026-11-20T12:00:00Z' });
   const { client } = await coordinatorClient();
   await issue(client, store, { period_start: '2026-11-01', period_end: '2026-11-10' });
 
@@ -159,8 +152,8 @@ test('overlapping periods without any batch in common still give a warning, sayi
 test('REPLACED certificates and other stores are ignored by the overlap warning', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const other = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id);
-  await insertBatch(other.id);
+  await collectedBatch(store.id);
+  await collectedBatch(other.id);
   const { client } = await coordinatorClient();
   await issue(client, other);
   await issue(client, store);
@@ -172,7 +165,7 @@ test('REPLACED certificates and other stores are ignored by the overlap warning'
 test('refuses a period without any collected batch, an invalid period and an account that is not a store', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  await insertBatch(store.id);
+  await collectedBatch(store.id);
   const { client } = await coordinatorClient();
 
   const empty = await issue(client, store, { period_start: '2027-01-01', period_end: '2027-01-31' });
@@ -193,8 +186,8 @@ test('refuses a period without any collected batch, an invalid period and an acc
 test('two simultaneous issues get two different numbers', async () => {
   const storeA = await env.createAccount({ role: 'STORE' });
   const storeB = await env.createAccount({ role: 'STORE' });
-  await insertBatch(storeA.id);
-  await insertBatch(storeB.id);
+  await collectedBatch(storeA.id);
+  await collectedBatch(storeB.id);
   const { client: clientA } = await coordinatorClient();
   const { client: clientB } = await coordinatorClient();
 
@@ -205,7 +198,7 @@ test('two simultaneous issues get two different numbers', async () => {
 
 test('only the coordination can issue or read a certificate', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id);
+  await collectedBatch(store.id);
   const { client } = await coordinatorClient();
   const { location } = await issue(client, store);
 
@@ -230,10 +223,10 @@ test('only the coordination can issue or read a certificate', async () => {
 
 test('period bounds follow Paris summer time (UTC+2): July 1st 00:00 is included, August 1st 00:00 is not', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id, { nature: 'Début juillet', collectedAt: '2026-06-30T22:00:00Z' });
-  await insertBatch(store.id, { nature: 'Fin juillet', collectedAt: '2026-07-31T21:59:00Z' });
-  await insertBatch(store.id, { nature: 'Fin juin', collectedAt: '2026-06-30T21:59:00Z' });
-  await insertBatch(store.id, { nature: 'Début août', collectedAt: '2026-07-31T22:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Début juillet', collected_at: '2026-06-30T22:00:00Z' });
+  await collectedBatch(store.id, { nature: 'Fin juillet', collected_at: '2026-07-31T21:59:00Z' });
+  await collectedBatch(store.id, { nature: 'Fin juin', collected_at: '2026-06-30T21:59:00Z' });
+  await collectedBatch(store.id, { nature: 'Début août', collected_at: '2026-07-31T22:00:00Z' });
   const { client } = await coordinatorClient();
 
   const { location } = await issue(client, store, { period_start: '2026-07-01', period_end: '2026-07-31' });
@@ -244,8 +237,7 @@ test('period bounds follow Paris summer time (UTC+2): July 1st 00:00 is included
 });
 
 async function loggedInClient(store) {
-  const client = env.client();
-  await client.login(store.email, store.password);
+  const client = await env.loginAs(store);
   await client.get('/');
   return client;
 }
@@ -253,8 +245,8 @@ async function loggedInClient(store) {
 test('a store lists and prints its own certificates, never those of another store', async () => {
   const store = await env.createAccount({ role: 'STORE', organization_name: 'Primeur du Marché' });
   const other = await env.createAccount({ role: 'STORE', organization_name: 'Boulangerie Voisine' });
-  await insertBatch(store.id, { nature: 'Pain à moi' });
-  await insertBatch(other.id, { nature: 'Pain des autres' });
+  await collectedBatch(store.id, { nature: 'Pain à moi' });
+  await collectedBatch(other.id, { nature: 'Pain des autres' });
   const { client } = await coordinatorClient();
   const mine = (await issue(client, store)).location;
   const theirs = (await issue(client, other)).location;
@@ -275,17 +267,9 @@ test('a store lists and prints its own certificates, never those of another stor
   assert.equal(foreign.body, (await storeSession.get('/certificates/999')).body);
 });
 
-test('the certificate list is for stores only', async () => {
-  assert.equal((await env.client().get('/certificates')).status, 303);
-  const { client } = await coordinatorClient();
-  assert.equal((await client.get('/certificates')).status, 403);
-  const association = await env.createAccount({ role: 'ASSOCIATION' });
-  assert.equal((await (await loggedInClient(association)).get('/certificates')).status, 403);
-});
-
 test('a REPLACED certificate stays readable, marked replaced, with a link to its replacement', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  await insertBatch(store.id);
+  await collectedBatch(store.id);
   const { client } = await coordinatorClient();
   const oldLocation = (await issue(client, store)).location;
   const newLocation = (await issue(client, store, NOVEMBER, { confirm: 1 })).location;

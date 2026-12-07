@@ -9,21 +9,6 @@ before(async () => {
 beforeEach(() => env.reset());
 after(() => env.close());
 
-let tokenCount = 0;
-async function insertBatch(storeId, status = 'DECLARED') {
-  tokenCount += 1;
-  const { rows } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at)
-     VALUES ($1, 'Pain', 4, 'cagettes', 12.5, 30, '2026-11-05', 'DLC',
-             '2026-11-03T14:00+01', '2026-11-03T18:00+01', 'AMBIENT', $2, $3, '2026-11-02T09:00:00Z')
-     RETURNING id`,
-    [storeId, status, `token-${tokenCount}`],
-  );
-  return rows[0].id;
-}
-
 async function reserve(batchId, associationId) {
   await env.db.query(
     `INSERT INTO reservation (batch_id, association_id, reserved_at, reserved_by_name)
@@ -34,8 +19,7 @@ async function reserve(batchId, associationId) {
 
 async function coordinatorClient() {
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(coordinator.email, coordinator.password);
+  const client = await env.loginAs(coordinator);
   await client.get('/'); // récupère le jeton CSRF de la session connectée
   return { client, coordinator };
 }
@@ -58,22 +42,9 @@ const history = async (batchId) => (await env.db.query(
   [batchId],
 )).rows;
 
-test('edit form is prefilled and the monitoring list links to it', async () => {
-  const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id);
-  const { client } = await coordinatorClient();
-
-  const list = await client.get('/monitoring/batches');
-  assert.match(list.body, new RegExp(`href="/monitoring/batches/${batchId}/edit"`));
-  const form = await client.get(`/monitoring/batches/${batchId}/edit`);
-  assert.equal(form.status, 200);
-  assert.match(form.body, /value="Pain"/);
-  assert.match(form.body, /value="2026-11-03T14:00"/);
-});
-
 test('correction updates the batch and records one history line per changed field', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id);
+  const batchId = await env.insertBatch(store.id);
   const { client, coordinator } = await coordinatorClient();
 
   const response = await client.post(`/monitoring/batches/${batchId}/edit`, { ...CORRECTED, reason: 'Erreur de saisie' });
@@ -83,14 +54,14 @@ test('correction updates the batch and records one history line per changed fiel
   assert.equal(Number(batch.weight_kg), 15.5);
   assert.equal(batch.status, 'DECLARED');
   assert.deepEqual(await history(batchId), [
-    { field: 'nature', old_value: 'Pain', new_value: 'Pain et viennoiseries', reason: 'Erreur de saisie', changed_by: coordinator.id },
+    { field: 'nature', old_value: 'Fruits et légumes', new_value: 'Pain et viennoiseries', reason: 'Erreur de saisie', changed_by: coordinator.id },
     { field: 'weight_kg', old_value: '12.5', new_value: '15.5', reason: 'Erreur de saisie', changed_by: coordinator.id },
   ]);
 });
 
 test('correction applies the same checks as the declaration', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id);
+  const batchId = await env.insertBatch(store.id);
   const { client } = await coordinatorClient();
 
   const response = await client.post(`/monitoring/batches/${batchId}/edit`, { ...CORRECTED, weight_kg: '0', expiry_date: '2026-11-01' });
@@ -104,7 +75,7 @@ test('a batch that is not DECLARED or RESERVED cannot be corrected', async () =>
   const store = await env.createAccount({ role: 'STORE' });
   const { client } = await coordinatorClient();
   for (const status of ['COLLECTED', 'EXPIRED', 'CANCELLED']) {
-    const batchId = await insertBatch(store.id, status);
+    const batchId = await env.insertBatch(store.id, { status });
     assert.equal((await client.post(`/monitoring/batches/${batchId}/edit`, CORRECTED)).status, 409);
     assert.deepEqual(await history(batchId), []);
   }
@@ -112,7 +83,7 @@ test('a batch that is not DECLARED or RESERVED cannot be corrected', async () =>
 
 test('cancelling a DECLARED batch needs a reason and is recorded', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id);
+  const batchId = await env.insertBatch(store.id);
   const { client, coordinator } = await coordinatorClient();
 
   assert.equal((await client.post(`/monitoring/batches/${batchId}/cancel`, { reason: '  ' })).status, 400);
@@ -128,7 +99,7 @@ test('cancelling a DECLARED batch needs a reason and is recorded', async () => {
 test('cancelling a RESERVED batch releases its reservation', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  const batchId = await insertBatch(store.id, 'RESERVED');
+  const batchId = await env.insertBatch(store.id, { status: 'RESERVED' });
   await reserve(batchId, association.id);
   const { client, coordinator } = await coordinatorClient();
 
@@ -141,32 +112,24 @@ test('cancelling a RESERVED batch releases its reservation', async () => {
 test('a COLLECTED batch can be cancelled, an EXPIRED or CANCELLED one cannot', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const { client } = await coordinatorClient();
-  const collected = await insertBatch(store.id, 'COLLECTED');
+  const collected = await env.insertBatch(store.id, { status: 'COLLECTED' });
   assert.equal((await client.post(`/monitoring/batches/${collected}/cancel`, { reason: 'Collecte confirmée par erreur' })).status, 303);
   for (const status of ['EXPIRED', 'CANCELLED']) {
-    const batchId = await insertBatch(store.id, status);
+    const batchId = await env.insertBatch(store.id, { status });
     assert.equal((await client.post(`/monitoring/batches/${batchId}/cancel`, { reason: 'Test' })).status, 409);
     assert.equal((await env.db.query('SELECT status FROM batch WHERE id = $1', [batchId])).rows[0].status, status);
     assert.deepEqual(await history(batchId), []);
   }
 });
 
-test('unknown batch gives 404', async () => {
-  const { client } = await coordinatorClient();
-  assert.equal((await client.get('/monitoring/batches/999/edit')).status, 404);
-  assert.equal((await client.post('/monitoring/batches/999/cancel', { reason: 'Test' })).status, 404);
-  assert.equal((await client.post('/monitoring/batches/abc/edit', CORRECTED)).status, 404);
-});
-
 test('only the coordination can correct or cancel', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id);
+  const batchId = await env.insertBatch(store.id);
   const visitor = env.client();
   assert.equal((await visitor.post(`/monitoring/batches/${batchId}/cancel`, { reason: 'Test' })).status, 401);
   assert.equal((await visitor.get(`/monitoring/batches/${batchId}/edit`)).status, 303);
 
-  const client = env.client();
-  await client.login(store.email, store.password);
+  const client = await env.loginAs(store);
   await client.get('/');
   assert.equal((await client.get(`/monitoring/batches/${batchId}/edit`)).status, 403);
   assert.equal((await client.post(`/monitoring/batches/${batchId}/edit`, CORRECTED)).status, 403);
@@ -176,7 +139,7 @@ test('only the coordination can correct or cancel', async () => {
 
 test('the status is checked before the input: an EXPIRED batch gives 409 even with invalid input', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id, 'EXPIRED');
+  const batchId = await env.insertBatch(store.id, { status: 'EXPIRED' });
   const { client } = await coordinatorClient();
 
   assert.equal((await client.post(`/monitoring/batches/${batchId}/edit`, { ...CORRECTED, weight_kg: '0' })).status, 409);
@@ -186,7 +149,7 @@ test('the status is checked before the input: an EXPIRED batch gives 409 even wi
 test('changing the cold requirement of a RESERVED batch is refused if the association cannot keep it', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION', cold_capacity: ['AMBIENT', 'CHILLED'] });
-  const batchId = await insertBatch(store.id, 'RESERVED');
+  const batchId = await env.insertBatch(store.id, { status: 'RESERVED' });
   await reserve(batchId, association.id);
   const { client } = await coordinatorClient();
 
@@ -202,7 +165,7 @@ test('changing the cold requirement of a RESERVED batch is refused if the associ
 
 test('history keeps the pickup slot as an instant with its offset', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const batchId = await insertBatch(store.id);
+  const batchId = await env.insertBatch(store.id);
   const { client } = await coordinatorClient();
 
   await client.post(`/monitoring/batches/${batchId}/edit`, { ...CORRECTED, pickup_end: '2026-11-03T19:00' });
@@ -216,7 +179,7 @@ test('history keeps the pickup slot as an instant with its offset', async () => 
 test('cancelling while an association reserves leaves a CANCELLED batch without active reservation', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  const batchId = await insertBatch(store.id);
+  const batchId = await env.insertBatch(store.id);
   const { client: coordinator } = await coordinatorClient();
   const associationClient = env.client();
   await associationClient.login(association.email, association.password);

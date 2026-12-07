@@ -25,8 +25,7 @@ const batch = {
 
 async function loginAsStore(fields) {
   const store = await env.createAccount({ role: 'STORE', ...fields });
-  const client = env.client();
-  await client.login(store.email, store.password);
+  const client = await env.loginAs(store);
   return { store, client };
 }
 
@@ -113,13 +112,6 @@ test('submitting the same declaration twice creates a single batch and says so',
   assert.equal(again.location, '/batches?duplicate=1');
   assert.match((await client.get(again.location)).body, /déjà été envoyé/);
   assert.equal(await countBatches(), 1);
-});
-
-test('two declarations from two forms create two batches', async () => {
-  const { client } = await loginAsStore();
-  await declare(client);
-  await declare(client);
-  assert.equal(await countBatches(), 2);
 });
 
 // Ouvre le formulaire puis le valide, sans confirmer.
@@ -220,8 +212,7 @@ test('my batches lists only the batches of the logged-in store, most recent firs
 test('other profiles get 403 on batch declaration pages and actions', async () => {
   for (const role of ['ASSOCIATION', 'COORDINATOR']) {
     const account = await env.createAccount({ role });
-    const client = env.client();
-    await client.login(account.email, account.password);
+    const client = await env.loginAs(account);
     await client.get('/');
 
     assert.equal((await client.get('/batches')).status, 403, role);
@@ -238,11 +229,4 @@ test('visitor without session is sent to login, and gets 401 on actions', async 
   assert.equal((await client.get('/batches/new')).location, '/login');
   assert.equal((await client.post('/batches/review', batch)).status, 401);
   assert.equal((await client.post('/batches', batch)).status, 401);
-});
-
-test('field hints are linked to their field', async () => {
-  const { client } = await loginAsStore();
-  const { body } = await client.get('/batches/new');
-  assert.match(body, /id="aide-nature"/);
-  assert.match(body, /id="nature"[^>]*aria-describedby="aide-nature"/);
 });

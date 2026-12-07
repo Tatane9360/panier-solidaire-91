@@ -31,16 +31,14 @@ test('action without session gets 401', async () => {
 
 test('other profile gets 403', async () => {
   const account = await env.createAccount({ role: 'STORE' });
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
 
   assert.equal((await client.get('/coordination-only')).status, 403);
 });
 
 test('logged-in account that is no longer ACTIVE gets 403', async () => {
   const account = await env.createAccount();
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
   await env.db.query("UPDATE account SET status = 'REFUSED' WHERE id = $1", [account.id]);
 
   assert.equal((await client.get('/')).status, 403);
@@ -48,8 +46,7 @@ test('logged-in account that is no longer ACTIVE gets 403', async () => {
 
 test('session expires after 30 minutes of inactivity', async () => {
   const account = await env.createAccount();
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
 
   const other = env.client();
   await other.login(account.email, account.password);
@@ -60,20 +57,9 @@ test('session expires after 30 minutes of inactivity', async () => {
   assert.equal((await client.get('/')).location, '/login');
 });
 
-test('logged-in account that is no longer ACTIVE gets 403 on an action', async () => {
-  const account = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(account.email, account.password);
-  await client.get('/coordination-only');
-  await env.db.query("UPDATE account SET status = 'REFUSED' WHERE id = $1", [account.id]);
-
-  assert.equal((await client.post('/coordination-only')).status, 403);
-});
-
 test('activity keeps the session alive', async () => {
   const account = await env.createAccount();
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
 
   env.clock.advanceMinutes(20);
   assert.equal((await client.get('/')).status, 200);

@@ -10,26 +10,16 @@ before(async () => {
 beforeEach(() => env.reset());
 after(() => env.close());
 
-async function loggedIn(account) {
-  const client = env.client();
-  await client.login(account.email, account.password);
-  return client;
-}
-
 // L'horloge de test démarre le 2 novembre 2026 à 10 h (heure de Paris).
 // Lot réservé par l'association, créneau du 2 novembre de 8 h à 10 h 20.
 async function setup() {
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  const { rows: [{ id: batchId }] } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at)
-     VALUES ($1, 'Fruits et légumes', 4, 'cagettes', 12.5, 30, '2026-11-05', 'DLC',
-             '2026-11-02T07:00:00Z', '2026-11-02T09:20:00Z', 'AMBIENT', 'RESERVED', 'token', $2)
-     RETURNING id`,
-    [store.id, env.clock.now()],
-  );
+  const batchId = await env.insertBatch(store.id, {
+    status: 'RESERVED',
+    pickup_start: '2026-11-02T08:00',
+    pickup_end: '2026-11-02T10:20',
+  });
   await env.db.query(
     `INSERT INTO reservation (batch_id, association_id, reserved_at, reserved_by_name)
      VALUES ($1, $2, $3, 'Karim')`,
@@ -40,7 +30,7 @@ async function setup() {
 
 // À rappeler après un saut d'horloge : la session expire après 30 min d'inactivité.
 async function associationClient(association) {
-  const client = await loggedIn(association);
+  const client = await env.loginAs(association);
   // Le formulaire de capacité de froid fournit le jeton CSRF, même sans réservation affichée.
   await client.get('/cold-capacity');
   return client;
@@ -80,7 +70,7 @@ test('association confirms the pickup from its reservations, the store is notifi
   assert.match(push.body, /02\/11\/2026 10:25/);
   assert.equal(push.url, '/batches');
 
-  const storePage = (await (await loggedIn(store)).get('/batches')).body;
+  const storePage = (await (await env.loginAs(store)).get('/batches')).body;
   assert.match(storePage, /Statut : <strong>Collecté<\/strong>/);
   assert.match(storePage, /Collecté le<\/dt><dd>02\/11\/2026 10:25/);
   assert.match(storePage, /Bénévole<\/dt><dd>Léa/);
@@ -143,7 +133,7 @@ test('only the reserving association, on a batch with an active reservation', as
   const { association, store, batchId, client } = await setup();
   await env.subscribeDevice(store.id);
 
-  const other = await loggedIn(await env.createAccount({ role: 'ASSOCIATION' }));
+  const other = await env.loginAs(await env.createAccount({ role: 'ASSOCIATION' }));
   await other.get('/cold-capacity');
   assert.equal((await other.post(`/batches/${batchId}/confirm-pickup`, { collected_by_name: 'Inès' })).status, 403);
   // Prénom vide en plus : le refus d'accès passe avant l'erreur de saisie.
@@ -160,7 +150,7 @@ test('only the reserving association, on a batch with an active reservation', as
     assert.equal((await client.post(`/batches/${id}/confirm-pickup`, { collected_by_name: 'Karim' })).status, 404, id);
   }
   assert.equal((await env.client().post(`/batches/${batchId}/confirm-pickup`)).status, 401);
-  const storeClient = await loggedIn(store);
+  const storeClient = await env.loginAs(store);
   await storeClient.get('/');
   assert.equal((await storeClient.post(`/batches/${batchId}/confirm-pickup`)).status, 403);
   assert.equal(env.pushes.sent.length, 0);
