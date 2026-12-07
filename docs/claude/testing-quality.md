@@ -13,6 +13,7 @@
   - liste exacte des champs du formulaire d'inscription ;
   - double soumission de la déclaration d'un lot = un seul lot.
 - Nommer les tests d'après la règle vérifiée (`refuses reservation when cold requirement is not in capacity`).
+- Préparer un test avec les helpers de `src/shared/testing.js` plutôt que de recopier du SQL ou une connexion : `env.insertBatch(storeId, { status: 'RESERVED' })` (champs = colonnes de `batch`, valeurs par défaut remplaçables) et `env.loginAs(account)` (client HTTP connecté). Les dates qui comptent pour la règle testée restent écrites dans le test.
 - Les tests vivent dans le dossier de la fonctionnalité (voir [architecture.md](architecture.md#organisation-du-code-package-by-feature)).
 - CI : GitHub Actions avec `services: postgres` ; la fusion est bloquée si un test échoue.
 

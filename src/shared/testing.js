@@ -38,6 +38,13 @@ export async function setupTestApp({ config = {}, extend } = {}) {
     client: () => createClient(baseUrl),
     createAccount: (fields) => createAccount(db, clock, fields),
     subscribeDevice: (accountId) => subscribeDevice(db, clock, accountId),
+    insertBatch: (storeId, fields) => insertBatch(db, clock, storeId, fields),
+    // Se connecte avec un compte créé par createAccount et renvoie le client HTTP connecté.
+    async loginAs(account) {
+      const client = createClient(baseUrl);
+      await client.login(account.email, account.password);
+      return client;
+    },
     async reset() {
       await resetDatabase(db);
       clock.set(START);
@@ -110,6 +117,39 @@ async function createAccount(db, clock, fields = {}) {
     ],
   );
   return { ...account, id: rows[0].id };
+}
+
+// Insère un lot directement en base, sans passer par le formulaire, pour préparer un test.
+// Les champs portent le nom des colonnes de `batch` et remplacent les valeurs par défaut.
+// Les noms de colonnes viennent du code des tests, jamais d'une saisie. Les créneaux sont en heure de Paris.
+let batchCount = 0;
+async function insertBatch(db, clock, storeId, fields = {}) {
+  batchCount += 1;
+  const batch = {
+    store_id: storeId,
+    nature: 'Fruits et légumes',
+    quantity: 4,
+    quantity_unit: 'cagettes',
+    weight_kg: 12.5,
+    value_eur: 30,
+    expiry_date: '2026-11-05',
+    date_type: 'DLC',
+    pickup_start: '2026-11-03T14:00',
+    pickup_end: '2026-11-03T18:00',
+    cold_requirement: 'AMBIENT',
+    status: 'DECLARED',
+    submission_token: `token-${batchCount}`,
+    created_at: clock.now(),
+    ...fields,
+  };
+  const columns = Object.keys(batch);
+  const placeholders = columns.map((column, index) =>
+    column.startsWith('pickup_') ? `$${index + 1}::timestamp AT TIME ZONE 'Europe/Paris'` : `$${index + 1}`);
+  const { rows } = await db.query(
+    `INSERT INTO batch (${columns.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING id`,
+    Object.values(batch),
+  );
+  return rows[0].id;
 }
 
 // Abonne un appareil fictif au compte, comme le ferait le navigateur, et renvoie son adresse.

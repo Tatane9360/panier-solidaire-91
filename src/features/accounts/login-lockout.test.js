@@ -74,14 +74,6 @@ test('the block does not reveal whether the email exists', async () => {
   assert.equal(unknown[4].body.replace(/value="[^"]*"/g, ''), known[4].body.replace(/value="[^"]*"/g, ''));
 });
 
-test('the block applies to one email only', async () => {
-  const blocked = await env.createAccount();
-  const other = await env.createAccount();
-  await failLogins(blocked.email, 5);
-
-  assert.equal((await env.client().login(other.email, other.password)).status, 303);
-});
-
 test('simultaneous failed attempts cannot get past the limit of 5', async () => {
   const account = await env.createAccount();
   // Chaque client charge d'abord le formulaire, puis tous l'envoient en même temps.

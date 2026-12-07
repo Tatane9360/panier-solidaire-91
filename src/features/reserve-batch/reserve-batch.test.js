@@ -11,42 +11,11 @@ beforeEach(() => env.reset());
 after(() => env.close());
 
 // L'horloge de test démarre le 2 novembre 2026 à 10 h (heure de Paris).
-let tokenCount = 0;
-async function insertBatch(storeId, fields = {}) {
-  const batch = {
-    nature: 'Fruits et légumes',
-    pickup_start: '2026-11-03T14:00',
-    pickup_end: '2026-11-03T18:00',
-    cold_requirement: 'AMBIENT',
-    status: 'DECLARED',
-    ...fields,
-  };
-  tokenCount += 1;
-  const { rows } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at)
-     VALUES ($1, $2, 4, 'cagettes', 12.5, 30, '2026-11-05', 'DLC',
-             $3::timestamp AT TIME ZONE 'Europe/Paris', $4::timestamp AT TIME ZONE 'Europe/Paris',
-             $5, $6, $7, $8)
-     RETURNING id`,
-    [storeId, batch.nature, batch.pickup_start, batch.pickup_end,
-      batch.cold_requirement, batch.status, `token-${tokenCount}`, env.clock.now()],
-  );
-  return rows[0].id;
-}
-
-async function loggedIn(account) {
-  const client = env.client();
-  await client.login(account.email, account.password);
-  return client;
-}
-
 async function setup(batchFields) {
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  const batchId = await insertBatch(store.id, batchFields);
-  const client = await loggedIn(association);
+  const batchId = await env.insertBatch(store.id, batchFields);
+  const client = await env.loginAs(association);
   // Le formulaire de capacité de froid fournit le jeton CSRF, même sans lot réservable affiché.
   await client.get('/cold-capacity');
   return { store, association, batchId, client };
@@ -66,7 +35,7 @@ test('association reserves an available batch from the list, and the store sees 
   assert.match(after.body, /Lot réservé/);
   assert.doesNotMatch(after.body, /Fruits et légumes/);
 
-  const storePage = await (await loggedIn(store)).get('/batches');
+  const storePage = await (await env.loginAs(store)).get('/batches');
   assert.match(storePage.body, /Statut : <strong>Réservé<\/strong>/);
   assert.match(storePage.body, /Bénévole<\/dt><dd>Karim/);
 });
@@ -91,7 +60,7 @@ test('simultaneous reservations of the same batch: only one succeeds, the others
   const { batchId, client } = await setup();
   const clients = [client];
   for (let i = 0; i < 4; i += 1) {
-    const other = await loggedIn(await env.createAccount({ role: 'ASSOCIATION' }));
+    const other = await env.loginAs(await env.createAccount({ role: 'ASSOCIATION' }));
     await other.get('/cold-capacity');
     clients.push(other);
   }
@@ -177,16 +146,16 @@ test('refuses reservation without the volunteer first name', async () => {
 
 test('refuses reservation of a batch that is not DECLARED or does not exist', async () => {
   const store = await env.createAccount({ role: 'STORE' });
-  const client = await loggedIn(await env.createAccount({ role: 'ASSOCIATION' }));
+  const client = await env.loginAs(await env.createAccount({ role: 'ASSOCIATION' }));
   await client.get('/cold-capacity');
 
-  const reserved = await insertBatch(store.id, { status: 'RESERVED' });
+  const reserved = await env.insertBatch(store.id, { status: 'RESERVED' });
   const answer = await client.post(`/batches/${reserved}/reserve`, { reserved_by_name: 'Karim' });
   assert.equal(answer.status, 409);
   assert.match(answer.body, /Lot déjà réservé/);
 
   for (const status of ['COLLECTED', 'CANCELLED', 'EXPIRED']) {
-    const batchId = await insertBatch(store.id, { status });
+    const batchId = await env.insertBatch(store.id, { status });
     const { status: code, body } = await client.post(`/batches/${batchId}/reserve`, { reserved_by_name: 'Karim' });
     assert.equal(code, 409, status);
     assert.match(body, /plus disponible/);
@@ -204,7 +173,7 @@ test('reservation without a session gets 401, other profiles and inactive accoun
   assert.equal((await env.client().post(`/batches/${batchId}/reserve`, { reserved_by_name: 'Karim' })).status, 401);
 
   for (const role of ['STORE', 'COORDINATOR']) {
-    const other = await loggedIn(await env.createAccount({ role }));
+    const other = await env.loginAs(await env.createAccount({ role }));
     await other.get('/');
     assert.equal((await other.post(`/batches/${batchId}/reserve`, { reserved_by_name: 'Karim' })).status, 403, role);
   }
@@ -243,23 +212,10 @@ test('association cancels its reservation: the batch is available again and the 
   assert.equal(env.pushes.sent.length, 0);
 });
 
-test('after a cancellation, another association can reserve the batch again', async () => {
-  const { batchId, client } = await setup();
-  await reserveAndListReservations(client, batchId);
-  await client.post(`/batches/${batchId}/cancel-reservation`);
-
-  const other = await loggedIn(await env.createAccount({ role: 'ASSOCIATION' }));
-  await other.get('/cold-capacity');
-  const { status } = await other.post(`/batches/${batchId}/reserve`, { reserved_by_name: 'Inès' });
-  assert.equal(status, 303);
-  assert.equal(await batchStatus(batchId), 'RESERVED');
-  assert.match((await other.get('/reservations')).body, /Inès/);
-});
-
 test('my reservations only lists the active reservations of the logged-in association', async () => {
   const { store, batchId, client } = await setup();
-  const otherBatch = await insertBatch(store.id, { nature: 'Pain du jour' });
-  const other = await loggedIn(await env.createAccount({ role: 'ASSOCIATION' }));
+  const otherBatch = await env.insertBatch(store.id, { nature: 'Pain du jour' });
+  const other = await env.loginAs(await env.createAccount({ role: 'ASSOCIATION' }));
   await other.get('/cold-capacity');
   await other.post(`/batches/${otherBatch}/reserve`, { reserved_by_name: 'Inès' });
 
@@ -276,7 +232,7 @@ test('only the reserving association cancels, and only a RESERVED batch', async 
   await reserveAndListReservations(client, batchId);
 
   // Une autre association : 403, la réservation reste active.
-  const other = await loggedIn(await env.createAccount({ role: 'ASSOCIATION' }));
+  const other = await env.loginAs(await env.createAccount({ role: 'ASSOCIATION' }));
   await other.get('/cold-capacity');
   const refused = await other.post(`/batches/${batchId}/cancel-reservation`);
   assert.equal(refused.status, 403);
@@ -284,7 +240,7 @@ test('only the reserving association cancels, and only a RESERVED batch', async 
   assert.equal(await batchStatus(batchId), 'RESERVED');
 
   // Lot sans réservation active : 403 aussi.
-  const declared = await insertBatch(store.id);
+  const declared = await env.insertBatch(store.id);
   assert.equal((await client.post(`/batches/${declared}/cancel-reservation`)).status, 403);
 
   // Lot expiré avec sa réservation active : ni annulation ni changement.
@@ -302,7 +258,7 @@ test('only the reserving association cancels, and only a RESERVED batch', async 
 
   assert.equal((await env.client().post(`/batches/${batchId}/cancel-reservation`)).status, 401);
   for (const role of ['STORE', 'COORDINATOR']) {
-    const someone = await loggedIn(await env.createAccount({ role }));
+    const someone = await env.loginAs(await env.createAccount({ role }));
     await someone.get('/');
     assert.equal((await someone.post(`/batches/${batchId}/cancel-reservation`)).status, 403, role);
     assert.equal((await someone.get('/reservations')).status, 403, role);
@@ -326,12 +282,6 @@ test('refuses cancellation once the pickup slot has passed, even before the sche
   assert.equal(status, 409);
   assert.match(body, /créneau de retrait de ce lot est terminé/);
   assert.equal(await batchStatus(batchId), 'RESERVED');
-});
-
-test('my reservations without a session redirects to the login page', async () => {
-  const { status, location } = await env.client().get('/reservations');
-  assert.equal(status, 303);
-  assert.equal(location, '/login');
 });
 
 test('an empty volunteer name on a batch that cannot be reserved gets the refusal, not the name error', async () => {

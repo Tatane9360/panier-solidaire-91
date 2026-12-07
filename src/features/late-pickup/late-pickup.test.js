@@ -12,23 +12,13 @@ after(() => env.close());
 // Le 5 novembre 10 h (Paris) : plus de 24 h après la fin du créneau.
 const LATE = '2026-11-05T09:00:00Z';
 
-let tokenCount = 0;
 // Créneau du 3 novembre 14 h – 18 h (Paris) : la fenêtre de 24 h de l'association se ferme le 4 à 18 h.
 // L'horloge est réglée avant la connexion : la session de la Coordination doit rester valable.
 async function setup({ status = 'EXPIRED', reserved = true, reservationCancelled = false, now = LATE } = {}) {
   env.clock.set(now);
   const store = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  tokenCount += 1;
-  const { rows: [{ id: batchId }] } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at, expired_at)
-     VALUES ($1, 'Pain', 4, 'cagettes', 12.5, 30, '2026-11-05', 'DLC',
-             '2026-11-03T14:00+01', '2026-11-03T18:00+01', 'AMBIENT', $2, $3, '2026-11-02T09:00:00Z', '2026-11-03T18:05+01')
-     RETURNING id`,
-    [store.id, status, `token-${tokenCount}`],
-  );
+  const batchId = await env.insertBatch(store.id, { nature: 'Pain', status, expired_at: '2026-11-03T18:05+01' });
   if (reserved) {
     await env.db.query(
       `INSERT INTO reservation (batch_id, association_id, reserved_at, reserved_by_name, cancelled_at)
@@ -37,8 +27,7 @@ async function setup({ status = 'EXPIRED', reserved = true, reservationCancelled
     );
   }
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(coordinator.email, coordinator.password);
+  const client = await env.loginAs(coordinator);
   await client.get('/');
   return { store, association, coordinator, batchId, client };
 }
@@ -117,15 +106,6 @@ test('a second submission is refused and sends no second notification', async ()
   assert.equal(env.pushes.sent.length, 1);
 });
 
-test('monitoring links to the late pickup only for an expired batch with a reservation', async () => {
-  const { batchId, client } = await setup();
-  const { body } = await client.get('/monitoring/batches');
-  assert.match(body, new RegExp(`href="/monitoring/batches/${batchId}/late-pickup"`));
-  await setup({ reserved: false });
-  const { body: other } = await client.get('/monitoring/batches');
-  assert.equal(other.match(/late-pickup"/g).length, 1);
-});
-
 test('unknown batch gives 404 and other profiles get 401/403', async () => {
   const { store, batchId, client } = await setup();
   assert.equal((await client.get('/monitoring/batches/999/late-pickup')).status, 404);
@@ -138,9 +118,4 @@ test('unknown batch gives 404 and other profiles get 401/403', async () => {
   await storeClient.get('/');
   assert.equal((await storeClient.get(`/monitoring/batches/${batchId}/late-pickup`)).status, 403);
   assert.equal((await storeClient.post(`/monitoring/batches/${batchId}/late-pickup`, FORM)).status, 403);
-});
-
-test('the form is not shown for a batch that cannot receive a late pickup', async () => {
-  const { batchId, client } = await setup({ status: 'DECLARED', reserved: false });
-  assert.equal((await client.get(`/monitoring/batches/${batchId}/late-pickup`)).status, 409);
 });

@@ -34,8 +34,7 @@ async function declare(client) {
 
 async function loggedIn(fields) {
   const account = await env.createAccount(fields);
-  const client = env.client();
-  await client.login(account.email, account.password);
+  const client = await env.loginAs(account);
   return { account, client };
 }
 

@@ -9,21 +9,6 @@ before(async () => {
 beforeEach(() => env.reset());
 after(() => env.close());
 
-let tokenCount = 0;
-async function insertBatch(storeId, { nature, status = 'DECLARED', createdAt = '2026-11-02T09:00:00Z' }) {
-  tokenCount += 1;
-  const { rows } = await env.db.query(
-    `INSERT INTO batch (store_id, nature, quantity, quantity_unit, weight_kg, value_eur,
-                        expiry_date, date_type, pickup_start, pickup_end, cold_requirement,
-                        status, submission_token, created_at)
-     VALUES ($1, $2, 4, 'cagettes', 12.5, 30, '2026-11-05', 'DLC',
-             '2026-11-03T14:00+01', '2026-11-03T18:00+01', 'AMBIENT', $3, $4, $5)
-     RETURNING id`,
-    [storeId, nature, status, `token-${tokenCount}`, createdAt],
-  );
-  return rows[0].id;
-}
-
 async function reserve(batchId, associationId, { cancelled = false } = {}) {
   await env.db.query(
     `INSERT INTO reservation (batch_id, association_id, reserved_at, reserved_by_name, cancelled_at)
@@ -34,8 +19,7 @@ async function reserve(batchId, associationId, { cancelled = false } = {}) {
 
 async function coordinatorClient() {
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
-  const client = env.client();
-  await client.login(coordinator.email, coordinator.password);
+  const client = await env.loginAs(coordinator);
   return client;
 }
 
@@ -43,7 +27,7 @@ test('coordinator sees all batches of every status', async () => {
   const store = await env.createAccount({ role: 'STORE', organization_name: 'Primeur du Marché' });
   const statuses = ['DECLARED', 'RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED'];
   for (const [index, status] of statuses.entries()) {
-    await insertBatch(store.id, { nature: `Lot ${status}`, status, createdAt: `2026-11-0${index + 1}T09:00:00Z` });
+    await env.insertBatch(store.id, { nature: `Lot ${status}`, status, created_at: `2026-11-0${index + 1}T09:00:00Z` });
   }
   const client = await coordinatorClient();
 
@@ -64,8 +48,8 @@ test('monitoring shows the association of an active reservation only', async () 
   const store = await env.createAccount({ role: 'STORE' });
   const active = await env.createAccount({ role: 'ASSOCIATION', organization_name: 'Entraide 91' });
   const former = await env.createAccount({ role: 'ASSOCIATION', organization_name: 'Ancienne Asso' });
-  await reserve(await insertBatch(store.id, { nature: 'Lot réservé', status: 'RESERVED' }), active.id);
-  await reserve(await insertBatch(store.id, { nature: 'Lot annulé' }), former.id, { cancelled: true });
+  await reserve(await env.insertBatch(store.id, { nature: 'Lot réservé', status: 'RESERVED' }), active.id);
+  await reserve(await env.insertBatch(store.id, { nature: 'Lot annulé' }), former.id, { cancelled: true });
   const client = await coordinatorClient();
 
   const { body } = await client.get('/monitoring/batches');
@@ -78,8 +62,8 @@ test('monitoring filters by store, association and status', async () => {
   const storeA = await env.createAccount({ role: 'STORE' });
   const storeB = await env.createAccount({ role: 'STORE' });
   const association = await env.createAccount({ role: 'ASSOCIATION' });
-  await insertBatch(storeA.id, { nature: 'Lot A déclaré' });
-  const reserved = await insertBatch(storeB.id, { nature: 'Lot B réservé', status: 'RESERVED' });
+  await env.insertBatch(storeA.id, { nature: 'Lot A déclaré' });
+  const reserved = await env.insertBatch(storeB.id, { nature: 'Lot B réservé', status: 'RESERVED' });
   await reserve(reserved, association.id);
   const client = await coordinatorClient();
 
@@ -100,10 +84,10 @@ test('monitoring filters by declaration period in Paris time, bounds included', 
   const store = await env.createAccount({ role: 'STORE' });
   // Paris est en UTC+1 en novembre : 31 oct. 23 h 30 = 22 h 30 UTC, 1er nov. 23 h 30 = 22 h 30 UTC,
   // 3 nov. 00 h 30 = 2 nov. 23 h 30 UTC.
-  await insertBatch(store.id, { nature: 'Avant', createdAt: '2026-10-31T22:30:00Z' });
-  await insertBatch(store.id, { nature: 'Premier jour', createdAt: '2026-11-01T22:30:00Z' });
-  await insertBatch(store.id, { nature: 'Dernier jour', createdAt: '2026-11-02T22:30:00Z' });
-  await insertBatch(store.id, { nature: 'Après', createdAt: '2026-11-02T23:30:00Z' });
+  await env.insertBatch(store.id, { nature: 'Avant', created_at: '2026-10-31T22:30:00Z' });
+  await env.insertBatch(store.id, { nature: 'Premier jour', created_at: '2026-11-01T22:30:00Z' });
+  await env.insertBatch(store.id, { nature: 'Dernier jour', created_at: '2026-11-02T22:30:00Z' });
+  await env.insertBatch(store.id, { nature: 'Après', created_at: '2026-11-02T23:30:00Z' });
   const client = await coordinatorClient();
 
   const { body } = await client.get('/monitoring/batches?from=2026-11-01&to=2026-11-02&page=1');
@@ -116,7 +100,7 @@ test('monitoring filters by declaration period in Paris time, bounds included', 
 test('monitoring paginates with the configured page size and keeps the filters in the links', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   for (let i = 1; i <= 5; i += 1) {
-    await insertBatch(store.id, { nature: `Lot ${i}`, createdAt: `2026-11-0${i}T09:00:00Z` });
+    await env.insertBatch(store.id, { nature: `Lot ${i}`, created_at: `2026-11-0${i}T09:00:00Z` });
   }
   const client = await coordinatorClient();
 
@@ -136,7 +120,7 @@ test('monitoring paginates with the configured page size and keeps the filters i
 test('monitoring shows the last page when the requested page is past the end', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   for (let i = 1; i <= 3; i += 1) {
-    await insertBatch(store.id, { nature: `Lot ${i}`, createdAt: `2026-11-0${i}T09:00:00Z` });
+    await env.insertBatch(store.id, { nature: `Lot ${i}`, created_at: `2026-11-0${i}T09:00:00Z` });
   }
   const client = await coordinatorClient();
 
@@ -161,8 +145,7 @@ test('monitoring is reserved to the coordination', async () => {
 
   for (const role of ['STORE', 'ASSOCIATION']) {
     const account = await env.createAccount({ role });
-    const client = env.client();
-    await client.login(account.email, account.password);
+    const client = await env.loginAs(account);
     assert.equal((await client.get('/monitoring/batches')).status, 403, role);
   }
 });
