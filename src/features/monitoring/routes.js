@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { requireRole } from '../../shared/access.js';
 import { errorPage } from '../../shared/html.js';
 import { FILTER_NAMES, readFilters } from './filters.js';
-import { monitoringPage } from './pages.js';
+import { monitoringPage, indicatorsFormPage } from './pages.js';
+import { readQuarter, readIndicators, indicatorsCsv, currentQuarter } from './indicators.js';
 
 // Instant d'une colonne en heure de Paris, au format "2026-11-03T14:00".
 const parisLocal = (column) => `to_char(${column} AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD"T"HH24:MI')`;
@@ -21,7 +22,7 @@ const FROM_WHERE = `
     AND ($5::date IS NULL OR batch.created_at < ($5::date + 1)::timestamp AT TIME ZONE 'Europe/Paris')`;
 
 // Suivi de tous les lots par la Coordination, paginé.
-export function monitoringRoutes({ db, config }) {
+export function monitoringRoutes({ db, config, clock }) {
   const router = Router();
 
   router.get('/monitoring/batches', requireRole('COORDINATOR'), async (req, res) => {
@@ -62,6 +63,21 @@ export function monitoringRoutes({ db, config }) {
       pageNumber,
       pageCount,
     }));
+  });
+
+  // Indicateurs trimestriels : sans paramètre, le formulaire de choix du trimestre ;
+  // avec l'année et le trimestre (heure de Paris), le téléchargement du CSV.
+  router.get('/monitoring/indicators', requireRole('COORDINATOR'), async (req, res) => {
+    if (req.query.year === undefined && req.query.quarter === undefined) {
+      return res.send(indicatorsFormPage(currentQuarter(clock.now())));
+    }
+    const quarter = readQuarter(req.query);
+    if (!quarter) return res.status(400).send(errorPage('Trimestre invalide'));
+
+    const indicators = await readIndicators(db, quarter);
+    res.type('text/csv; charset=utf-8');
+    res.attachment(`indicateurs-${quarter.year}-T${quarter.quarter}.csv`);
+    res.send(indicatorsCsv(indicators));
   });
 
   return router;

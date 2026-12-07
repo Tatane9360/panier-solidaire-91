@@ -116,3 +116,34 @@ function actions(batch) {
   if (['EXPIRED', 'CANCELLED'].includes(batch.status)) return '—';
   return `<a href="/monitoring/batches/${batch.id}/edit" class="underline">Corriger ou annuler${label}</a>`;
 }
+
+// Formulaire de choix du trimestre ; l'année et le trimestre en cours sont présélectionnés.
+// Les années proposées vont de 2026 (lancement) à l'année en cours.
+export function indicatorsFormPage({ year, quarter }) {
+  const years = [];
+  for (let value = year; value >= 2026; value -= 1) years.push(value);
+  const yearOptions = years
+    .map((value) => `<option value="${value}"${value === year ? ' selected' : ''}>${value}</option>`)
+    .join('');
+  const quarterOptions = [1, 2, 3, 4]
+    .map((value) => `<option value="${value}"${value === quarter ? ' selected' : ''}>${value}ᵉ trimestre</option>`)
+    .join('');
+  return page({
+    title: 'Indicateurs trimestriels',
+    content: `
+    <h1 class="mb-6 text-2xl font-bold">Indicateurs trimestriels</h1>
+    <p class="mb-4">Téléchargez les indicateurs d’un trimestre (heure de Paris) au format CSV, à transmettre au Conseil départemental.</p>
+    <form method="get" action="/monitoring/indicators" class="flex flex-wrap items-end gap-4">
+      <div>
+        <label for="year" class="block font-semibold">Année</label>
+        <select id="year" name="year" class="mt-1 rounded border border-slate-500 p-2">${yearOptions}</select>
+      </div>
+      <div>
+        <label for="quarter" class="block font-semibold">Trimestre</label>
+        <select id="quarter" name="quarter" class="mt-1 rounded border border-slate-500 p-2">${quarterOptions}</select>
+      </div>
+      <button type="submit" class="rounded bg-green-800 px-4 py-2 font-semibold text-white">Télécharger le CSV</button>
+    </form>
+    <p class="mt-6"><a href="/" class="underline">Revenir à l’accueil</a></p>`,
+  });
+}

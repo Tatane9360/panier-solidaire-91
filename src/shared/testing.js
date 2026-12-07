@@ -157,6 +157,7 @@ function createClient(baseUrl) {
       status: response.status,
       location: response.headers.get('location'),
       setCookie,
+      headers: response.headers,
       body,
     };
   }

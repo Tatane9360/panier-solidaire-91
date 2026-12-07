@@ -23,7 +23,7 @@ export function buildApp({ db, notifications, clock, config }) {
   app.use(accountsRoutes({ db, notifications, clock, config }));
   app.use(declareBatchRoutes({ db, notifications, clock }));
   app.use(reserveBatchRoutes({ db, notifications, clock }));
-  app.use(monitoringRoutes({ db, config }));
+  app.use(monitoringRoutes({ db, config, clock }));
   app.use(correctBatchRoutes({ db, clock }));
   app.use(latePickupRoutes({ db, notifications, clock }));
   app.use(certificatesRoutes({ db, clock, config }));
