@@ -18,8 +18,8 @@
 
 - Peu de dépendances, technologies stables. Toute nouvelle dépendance est justifiée par écrit au moment de l'ajout (voir [security.md](security.md#dépendances)).
 - Express étant minimal, l'authentification, les sessions, la protection CSRF et les migrations s'écrivent à la main.
-- JavaScript client limité au strict nécessaire : les règles restent côté serveur. Seul script : `public/notifications.js` (abonnement de l'appareil aux notifications, impossible sans JavaScript).
-- Service worker (`public/sw.js`) : réception et clic des notifications push, ressources statiques et page hors ligne uniquement, jamais de page de données.
+- JavaScript client limité au strict nécessaire : les règles restent côté serveur. Scripts : `public/notifications.js` (abonnement de l'appareil aux notifications, impossible sans JavaScript) et `public/register-sw.js` (enregistrement du service worker, une ligne).
+- Service worker (`public/sw.js`) : réception et clic des notifications push, ressources statiques (`STATIC_FILES`) et page hors ligne (`public/offline.html`) uniquement, jamais de page de données : réseau d'abord, le cache ne sert qu'en cas d'échec.
 
 ## Organisation du code (package by feature)
 
