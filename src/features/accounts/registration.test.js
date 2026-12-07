@@ -228,3 +228,31 @@ test('email is case-insensitive: same address with other case is refused, login 
   const login = await env.client().login('EPICERIE@example.org', registration.password);
   assert.equal(login.status, 303);
 });
+
+test('refusing without a reason is allowed', async () => {
+  const { client } = await loginAsCoordinator();
+  await register(env.client());
+  const id = await pendingAccountId();
+
+  await client.get('/registrations');
+  assert.equal((await client.post(`/registrations/${id}/refuse`, { refusal_reason: '' })).status, 303);
+  const { rows } = await env.db.query('SELECT status, refusal_reason FROM account WHERE id = $1', [id]);
+  assert.deepEqual(rows, [{ status: 'REFUSED', refusal_reason: null }]);
+  assert.doesNotMatch(env.mailbox.sent[0].text, /Motif/);
+});
+
+test('logged-in account opening registration is told to log out first and cannot register', async () => {
+  const account = await env.createAccount({ organization_name: 'Boulangerie du Centre' });
+  const client = await env.loginAs(account);
+
+  const form = await client.get('/register');
+  assert.equal(form.status, 200);
+  assert.match(form.body, /Vous êtes connecté en tant que Boulangerie du Centre/);
+  assert.match(form.body, /action="\/logout"/);
+  assert.doesNotMatch(form.body, /name="organization_name"/);
+
+  const response = await client.post('/register', registration);
+  assert.equal(response.status, 403);
+  const { rows } = await env.db.query('SELECT count(*)::int AS count FROM account');
+  assert.equal(rows[0].count, 1);
+});

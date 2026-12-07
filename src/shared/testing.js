@@ -121,7 +121,9 @@ async function createAccount(db, clock, fields = {}) {
 
 // Insère un lot directement en base, sans passer par le formulaire, pour préparer un test.
 // Les champs portent le nom des colonnes de `batch` et remplacent les valeurs par défaut.
-// Les noms de colonnes viennent du code des tests, jamais d'une saisie. Les créneaux sont en heure de Paris.
+// Les noms de colonnes viennent du code des tests, jamais d'une saisie.
+// Valeurs par défaut : créneau le 3 novembre et péremption le 5, après le départ de l'horloge de test (2 novembre).
+const PARIS_TIME_COLUMNS = ['pickup_start', 'pickup_end']; // écrites en heure de Paris, converties en instants
 let batchCount = 0;
 async function insertBatch(db, clock, storeId, fields = {}) {
   batchCount += 1;
@@ -144,7 +146,7 @@ async function insertBatch(db, clock, storeId, fields = {}) {
   };
   const columns = Object.keys(batch);
   const placeholders = columns.map((column, index) =>
-    column.startsWith('pickup_') ? `$${index + 1}::timestamp AT TIME ZONE 'Europe/Paris'` : `$${index + 1}`);
+    PARIS_TIME_COLUMNS.includes(column) ? `$${index + 1}::timestamp AT TIME ZONE 'Europe/Paris'` : `$${index + 1}`);
   const { rows } = await db.query(
     `INSERT INTO batch (${columns.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING id`,
     Object.values(batch),

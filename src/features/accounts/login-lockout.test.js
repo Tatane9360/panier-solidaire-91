@@ -90,3 +90,11 @@ test('simultaneous failed attempts cannot get past the limit of 5', async () => 
   assert.equal(rows[0].count, 5);
   assert.equal((await env.client().login(account.email, account.password)).status, 429);
 });
+
+test('the block applies to one email only', async () => {
+  const blocked = await env.createAccount();
+  const other = await env.createAccount();
+  await failLogins(blocked.email, 5);
+
+  assert.equal((await env.client().login(other.email, other.password)).status, 303);
+});

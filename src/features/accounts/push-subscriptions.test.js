@@ -102,3 +102,17 @@ test('the Coordination gets 403, and without a session the actions get 401', asy
   assert.equal((await anonymous.post('/push-subscriptions/delete', device)).status, 401);
   assert.deepEqual(await subscriptions(), []);
 });
+
+test('accepts the push services of Chrome, Firefox, Safari and Edge', async () => {
+  const { client } = await loggedIn({ role: 'ASSOCIATION' });
+  const endpoints = [
+    'https://fcm.googleapis.com/fcm/send/a',
+    'https://updates.push.services.mozilla.com/wpush/v2/b',
+    'https://web.push.apple.com/c',
+    'https://wns2-par02p.notify.windows.com/w/?token=d',
+  ];
+  for (const endpoint of endpoints) {
+    assert.equal((await client.post('/push-subscriptions', { ...device, endpoint })).status, 204, endpoint);
+  }
+  assert.equal((await subscriptions()).length, endpoints.length);
+});
