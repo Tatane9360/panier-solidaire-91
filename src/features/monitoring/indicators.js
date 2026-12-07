@@ -8,6 +8,9 @@ const QUARTER_BOUNDS = `
 // Marque d'octet UTF-8 : Excel l'exige pour afficher correctement les accents.
 const BOM = String.fromCodePoint(0xFEFF);
 
+// Année du lancement de la plateforme : première année proposée dans le formulaire.
+export const FIRST_YEAR = 2026;
+
 // Lit l'année et le trimestre de l'adresse ; null si l'un des deux est invalide.
 export function readQuarter(query) {
   const year = String(query.year ?? '');

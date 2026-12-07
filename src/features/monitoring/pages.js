@@ -1,5 +1,6 @@
 import { page, escapeHtml, STATUS_LABELS, formatLocal } from '../../shared/html.js';
 import { FILTER_NAMES } from './filters.js';
+import { FIRST_YEAR } from './indicators.js';
 
 function accountSelect({ name, label, accounts, selected }) {
   const options = accounts
@@ -118,15 +119,15 @@ function actions(batch) {
 }
 
 // Formulaire de choix du trimestre ; l'année et le trimestre en cours sont présélectionnés.
-// Les années proposées vont de 2026 (lancement) à l'année en cours.
+// Les années proposées vont de FIRST_YEAR à l'année en cours.
 export function indicatorsFormPage({ year, quarter }) {
   const years = [];
-  for (let value = year; value >= 2026; value -= 1) years.push(value);
+  for (let value = year; value >= FIRST_YEAR; value -= 1) years.push(value);
   const yearOptions = years
     .map((value) => `<option value="${value}"${value === year ? ' selected' : ''}>${value}</option>`)
     .join('');
   const quarterOptions = [1, 2, 3, 4]
-    .map((value) => `<option value="${value}"${value === quarter ? ' selected' : ''}>${value}ᵉ trimestre</option>`)
+    .map((value) => `<option value="${value}"${value === quarter ? ' selected' : ''}>${value === 1 ? '1er' : `${value}e`} trimestre</option>`)
     .join('');
   return page({
     title: 'Indicateurs trimestriels',

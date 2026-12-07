@@ -40,7 +40,7 @@ async function coordinatorClient() {
 }
 
 // Valeur d'un indicateur dans le CSV : "Lots créés;4;lots" → "4;lots".
-function indicator(csv, name) {
+function indicatorValue(csv, name) {
   const line = csv.split('\r\n').find((row) => row.startsWith(`${name};`));
   assert.ok(line, `indicateur absent : ${name}`);
   return line.slice(name.length + 1);
@@ -61,9 +61,9 @@ test('quarterly indicators count collected lots by collection date in Paris time
   const { status, body } = await client.get('/monitoring/indicators?year=2026&quarter=4');
 
   assert.equal(status, 200);
-  assert.equal(indicator(body, 'Tonnes collectées'), '1,750;t');
-  assert.equal(indicator(body, 'Lots collectés'), '3;lots');
-  assert.equal(indicator(body, 'Valeur des lots collectés'), '130,50;€');
+  assert.equal(indicatorValue(body, 'Tonnes collectées'), '1,750;t');
+  assert.equal(indicatorValue(body, 'Lots collectés'), '3;lots');
+  assert.equal(indicatorValue(body, 'Valeur des lots collectés'), '130,50;€');
 });
 
 test('quarterly indicators count created lots of every status and compute the collection rate', async () => {
@@ -81,9 +81,9 @@ test('quarterly indicators count created lots of every status and compute the co
   const { body } = await client.get('/monitoring/indicators?year=2026&quarter=4');
 
   // 2 lots collectés / 4 lots créés dans le trimestre (le lot collecté créé en septembre ne compte pas parmi les créés).
-  assert.equal(indicator(body, 'Lots créés'), '4;lots');
-  assert.equal(indicator(body, 'Lots collectés'), '2;lots');
-  assert.equal(indicator(body, 'Taux de collecte'), '50,0;%');
+  assert.equal(indicatorValue(body, 'Lots créés'), '4;lots');
+  assert.equal(indicatorValue(body, 'Lots collectés'), '2;lots');
+  assert.equal(indicatorValue(body, 'Taux de collecte'), '50,0;%');
 });
 
 test('quarterly indicators average the delay to the first reservation, dated by that reservation', async () => {
@@ -106,7 +106,7 @@ test('quarterly indicators average the delay to the first reservation, dated by 
 
   const { body } = await client.get('/monitoring/indicators?year=2026&quarter=4');
 
-  assert.equal(indicator(body, 'Délai moyen avant la première réservation'), '4,0;h');
+  assert.equal(indicatorValue(body, 'Délai moyen avant la première réservation'), '4,0;h');
 });
 
 test('quarterly indicators leave rate and delay empty instead of zero when there is nothing to divide by', async () => {
