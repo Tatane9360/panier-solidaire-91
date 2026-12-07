@@ -38,7 +38,7 @@ test('the offline page is public, in French, and tells the user to try again', a
 });
 
 // Le service worker ne peut pas tourner sous node:test : on vérifie sa liste de fichiers gardés en cache.
-test('the service worker caches static files and the offline page only, never a data page', async () => {
+test('the service worker precaches only the offline page and static files that the server serves', async () => {
   const source = await readFile(new URL('../../public/sw.js', import.meta.url), 'utf8');
   const list = source.match(/const STATIC_FILES = (\[[^\]]*\])/)[1];
   const files = JSON.parse(list.replaceAll("'", '"'));
