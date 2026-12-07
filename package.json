@@ -12,7 +12,8 @@
     "build:css": "tailwindcss -i src/styles.css -o public/app.css --minify",
     "install:db": "node --env-file-if-exists=.env scripts/install.js",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
-    "test": "node --env-file-if-exists=.env --test --test-concurrency=1"
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1",
+    "load": "node --env-file-if-exists=.env scripts/load/reserve.js"
   },
   "dependencies": {
     "express": "^5.3.0",
