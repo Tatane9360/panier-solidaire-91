@@ -52,7 +52,9 @@ export function page({ title, content, wide = false }) {
   <title>${escapeHtml(title)} – Panier Solidaire 91</title>
   <link rel="stylesheet" href="/app.css">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#166534">
+  <script src="/register-sw.js" defer></script>
 </head>
 <body class="bg-white text-slate-900">
   <a href="#contenu" class="sr-only focus:not-sr-only">Aller au contenu</a>

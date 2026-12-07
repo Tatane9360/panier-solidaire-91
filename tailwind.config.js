@@ -1,5 +1,5 @@
 export default {
-  content: ['./src/**/*.js'],
+  content: ['./src/**/*.js', './public/offline.html'],
   theme: { extend: {} },
   plugins: [],
 };

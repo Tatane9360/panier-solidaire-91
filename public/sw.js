@@ -1,5 +1,25 @@
-// Service worker : reçoit les notifications push et ouvre la bonne page quand on en touche une.
-// Il ne met aucune page en cache (jamais de page de données hors ligne).
+// Service worker : notifications push, ressources statiques et page hors ligne.
+// Seuls ces fichiers sont mis en cache : jamais une page de données (lots, réservations, attestations).
+
+// À renommer (static-v2…) quand un fichier de STATIC_FILES change, pour que la copie hors ligne soit renouvelée.
+const CACHE_NAME = 'static-v1';
+const STATIC_FILES = ['/offline.html', '/app.css', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_FILES)));
+});
+
+// Réseau d'abord. Sans réseau : une page affiche la page hors ligne, un fichier statique vient du cache.
+// Une page de données n'est jamais dans le cache : hors ligne, elle ne s'affiche pas.
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    fetch(event.request).catch(async () => {
+      const cached = await caches.match(event.request.mode === 'navigate' ? '/offline.html' : event.request);
+      return cached ?? Response.error(); // absent du cache : erreur réseau, comme sans service worker
+    }),
+  );
+});
 
 // Safari exige qu'un push affiche toujours une notification.
 self.addEventListener('push', (event) => {
