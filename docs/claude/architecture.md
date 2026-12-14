@@ -34,7 +34,7 @@ src/features/monitoring/      suivi, correction, export, signalements (Coordinat
 src/features/expire-batches/  tâche horaire d'expiration
 src/shared/                   base de données, sessions, droits par profil
 src/shared/notifications/     seul module qui envoie des notifications (push, e-mail)
-scripts/                      script d'installation
+scripts/                      installation, migrations, démo (`demo.js`), anonymisation (`anonymize.js`), test de charge
 ```
 
 ### Règles de dépendance

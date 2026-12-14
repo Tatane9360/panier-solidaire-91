@@ -13,7 +13,9 @@
     "install:db": "node --env-file-if-exists=.env scripts/install.js",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1",
-    "load": "node --env-file-if-exists=.env scripts/load/reserve.js"
+    "load": "node --env-file-if-exists=.env scripts/load/reserve.js",
+    "demo": "node --env-file-if-exists=.env scripts/demo.js",
+    "anonymize": "node --env-file-if-exists=.env scripts/anonymize.js"
   },
   "dependencies": {
     "express": "^5.3.0",

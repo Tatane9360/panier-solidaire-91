@@ -64,7 +64,7 @@
 
 ## Anonymisation
 
-Script documenté dans le README : `email` = `anonyme-<id>@invalide`, nom et adresse remplacés par des valeurs neutres, `password_hash` vidé, `status` = `ANONYMIZED`, appareils abonnés (`push_subscription`) supprimés. Lots, réservations et attestations restent rattachés.
+Script `scripts/anonymize.js` (`pnpm run anonymize <id>`), documenté dans le README, en une transaction : `email` = `anonyme-<id>@invalide`, `organization_name` = « Compte anonymisé », `address` = « Adresse supprimée », `password_hash` vidé, `status` = `ANONYMIZED`, appareils abonnés (`push_subscription`) supprimés. Lots, réservations et attestations restent rattachés ; les prénoms des bénévoles (`reserved_by_name`, `collected_by_name`) sont conservés (décision du 14/12/2026). Le compte Coordination de démo est celui de `install:db` (même date).
 
 ## Installation
 
