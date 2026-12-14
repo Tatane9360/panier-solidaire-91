@@ -18,7 +18,7 @@ function parisDay(now, days) {
 export async function seedDemo(db, clock) {
   const now = clock.now();
   const passwordHash = await hashPassword(DEMO_PASSWORD);
-  const today = (days, time) => `${parisDay(now, days)}T${time}`;
+  const parisTime = (days, time) => `${parisDay(now, days)}T${time}`;
 
   await db.withTransaction(async (client) => {
     const { rowCount } = await client.query("SELECT 1 FROM account WHERE email = 'commerce@example.org'");
@@ -68,26 +68,26 @@ export async function seedDemo(db, clock) {
 
     await insertBatch('demo-1', {
       nature: 'Pain et viennoiseries', quantity: 3, unit: 'sacs', weight: 6, value: 25,
-      expiry: parisDay(now, 2), dateType: 'DDM', start: today(1, '14:00'), end: today(1, '18:00'),
+      expiry: parisDay(now, 2), dateType: 'DDM', start: parisTime(1, '14:00'), end: parisTime(1, '18:00'),
       cold: 'AMBIENT', status: 'DECLARED',
     });
     await insertBatch('demo-2', {
       nature: 'Yaourts nature', quantity: 24, unit: 'pots', weight: 3, value: 12,
-      expiry: parisDay(now, 5), dateType: 'DLC', start: today(1, '09:00'), end: today(1, '12:00'),
+      expiry: parisDay(now, 5), dateType: 'DLC', start: parisTime(1, '09:00'), end: parisTime(1, '12:00'),
       cold: 'CHILLED', status: 'DECLARED',
     });
     const reservedId = await insertBatch('demo-3', {
       nature: 'Fruits et légumes', quantity: 4, unit: 'cagettes', weight: 18, value: 40,
-      expiry: parisDay(now, 3), dateType: 'DLC', start: today(1, '16:00'), end: today(1, '19:00'),
+      expiry: parisDay(now, 3), dateType: 'DLC', start: parisTime(1, '16:00'), end: parisTime(1, '19:00'),
       cold: 'AMBIENT', status: 'RESERVED',
     });
-    await insertReservation(reservedId, today(0, '08:00'));
+    await insertReservation(reservedId, parisTime(0, '08:00'));
     const collectedId = await insertBatch('demo-4', {
       nature: 'Conserves de légumes', quantity: 2, unit: 'cartons', weight: 15, value: 35,
-      expiry: parisDay(now, 300), dateType: 'DDM', start: today(-1, '14:00'), end: today(-1, '18:00'),
-      cold: 'AMBIENT', status: 'COLLECTED', collectedAt: today(-1, '15:30'),
+      expiry: parisDay(now, 300), dateType: 'DDM', start: parisTime(-1, '14:00'), end: parisTime(-1, '18:00'),
+      cold: 'AMBIENT', status: 'COLLECTED', collectedAt: parisTime(-1, '15:30'),
     });
-    await insertReservation(collectedId, today(-2, '10:00'), 'Camille');
+    await insertReservation(collectedId, parisTime(-2, '10:00'), 'Camille');
   });
 }
 

@@ -156,7 +156,7 @@ Copier la clé publique dans `VAPID_PUBLIC_KEY` et la clé privée dans `VAPID_P
 |---|---|---|---|
 | Commerce | `commerce@example.org` | `demo-panier-91` | « Épicerie des Tilleuls » : un lot de chaque statut (déclaré, réservé, collecté) |
 | Association | `association@example.org` | `demo-panier-91` | « Entraide du Plateau » (ambiant et frais) : lots disponibles, une réservation, une collecte |
-| Coordination | `coordination@example.org` | `change-moi` | Compte créé par `pnpm run install:db` avec les valeurs de `.env.example` ; une inscription en attente (« Boulangerie du Lavoir ») |
+| Coordination | `coordination@example.org` | `change-moi` | Compte créé par `pnpm run install:db` (identifiants `COORDINATOR_EMAIL` et `COORDINATOR_PASSWORD` de `.env`, ici ceux de `.env.example`) ; une inscription en attente (« Boulangerie du Lavoir ») |
 
 Ces mots de passe sont publics : ne jamais lancer `pnpm run demo` sur une base de production.
 
@@ -214,7 +214,8 @@ La Coordination répond à une demande d'accès avec ces requêtes, dans `psql "
 \set email 'adresse-du-compte@example.org'
 
 -- Compte (sans le mot de passe haché)
-SELECT id, role, status, email, organization_name, address, cold_capacity, created_at, decided_at, refusal_reason
+SELECT id, territory_id, role, status, email, organization_name, address, cold_capacity, created_at,
+       decided_by, decided_at, refusal_reason
 FROM account WHERE email = :'email';
 
 -- Lots déclarés (Commerce)
