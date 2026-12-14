@@ -11,7 +11,7 @@
 | PWA | manifeste + service worker, installation facultative (nécessaire aux notifications sur iPhone) | Applications natives, stores |
 | Base | PostgreSQL, SQL direct via le module `pg` | **ORM**, MySQL, SQLite |
 | Tests | `node:test`, lancés par `node --test` | Jest, Vitest |
-| Charge | k6 en CLI, **hors** dépendances du projet | — |
+| Charge | script Node `scripts/load/reserve.js` (`fetch`, aucune dépendance) | k6 et autres outils de charge à installer |
 | Notifications | Web Push avec la bibliothèque `web-push` (clés VAPID) ; e-mail SMTP pour la seule décision d'inscription (Brevo en production, Mailpit en local), [ADR 0003](../adr/0003-push-notifications-instead-of-email.md) | Serveur d'e-mail interne, service tiers de notifications (OneSignal, Firebase SDK…) |
 | Local | Docker Compose **optionnel**, pour la base seulement ; procédure sans Docker dans le README | Docker en production |
 | CI | GitHub Actions avec `services: postgres` | — |

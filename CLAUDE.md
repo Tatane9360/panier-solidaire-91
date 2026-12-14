@@ -32,6 +32,7 @@ Gestionnaire de paquets : **pnpm** (jamais npm). Copier `.env.example` en `.env`
 | Lancer l'application | `pnpm start` |
 | Préparer la base de test | créer la base de `TEST_DATABASE_URL` ; les tests appliquent les migrations et la vident eux-mêmes |
 | Lancer les tests | `pnpm test` (un fichier : `node --env-file=.env --test <fichier>`) |
+| Test de charge de la réservation (application démarrée) | `pnpm run load` |
 
 Migrations : fichiers SQL écrits à la main dans `scripts/migrations/`, appliqués dans l'ordre de leur nom.
 

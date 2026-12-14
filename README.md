@@ -112,8 +112,26 @@ Un script d'installation crée les tables, le territoire pilote et le premier co
 - La réservation est testée avec deux demandes simultanées pour garantir son exclusivité.
 - Les e-mails, les notifications push et l'heure sont simulés pendant les tests, pour vérifier l'expiration et les délais sans attendre.
 - La fusion vers `main` est bloquée si un test échoue.
-- Objectif de charge : 35 lots par heure avec un temps de réponse inférieur à 2 secondes (script k6).
+- Objectif de charge : 35 lots par heure avec un temps de réponse inférieur à 2 secondes (script Node, voir ci-dessous).
 - Accessibilité : parcours principaux conformes au RGAA 4.1.2.
+
+### Test de charge de la réservation
+
+Objectif : 35 lots par heure, réponses en moins de 2 secondes, avec un réseau doublé (28 associations). Le script [`scripts/load/reserve.js`](scripts/load/reserve.js) n'a aucune dépendance : il utilise le `fetch` de Node.js.
+
+1. Utiliser une base de développement ou de test, jamais des données réelles : le test crée un commerce, 28 associations et des lots fictifs.
+2. Démarrer l'application (`pnpm start`).
+3. Lancer le test (il lit `COORDINATOR_EMAIL` et `COORDINATOR_PASSWORD` dans `.env`) :
+
+```sh
+pnpm run load
+```
+
+Le test inscrit ses comptes et les fait valider par la Coordination, puis pendant 10 minutes un commerce déclare 35 lots par heure et les 28 associations consultent « Lots disponibles » toutes les 30 secondes pour réserver le premier lot de la liste. Réglages facultatifs, par variables d'environnement : `BASE_URL`, `BATCHES_PER_HOUR`, `ASSOCIATIONS`, `DURATION_MINUTES`, `POLL_SECONDS`.
+
+Le test réussit (code de sortie 0) si le 95e centile des temps de réponse reste sous 2 s pour la déclaration, la liste et la réservation, sans réponse inattendue, et si aucun lot n'a été réservé deux fois (un lot, une seule réservation).
+
+**Résultat** (7 décembre 2026, poste de développement, PostgreSQL local, réglages par défaut : 35 lots par heure, 28 associations, 10 minutes) : 6 lots déclarés et 6 lots réservés, aucun deux fois, sur 30 tentatives de réservation (les 24 autres ont reçu « Lot déjà réservé »). Le 95e centile est de 49 ms pour la déclaration, 26 ms pour la liste (574 requêtes) et 40 ms pour la réservation, contre 2 000 ms autorisées. Le volume reste faible : 35 lots par heure ne sollicitent presque pas le serveur.
 
 ## Sécurité et données personnelles
 
