@@ -4,7 +4,7 @@ Plateforme web de gestion des dons alimentaires du **Panier Solidaire 91**, rés
 
 Les **commerces** déclarent leurs invendus sous forme de lots, les **associations** les réservent puis les collectent, et la **Coordination** supervise le réseau : validation des inscriptions, suivi des lots, attestations de don et indicateurs pour le financeur.
 
-> **État du projet** : conception terminée, développement en cours (MVP livré en décembre 2026).
+> **État du projet** : MVP livré en décembre 2026, démontré en local depuis le dépôt cloné (voir [Installation et lancement](#installation-et-lancement)).
 > L'avancement est suivi dans les [issues GitHub](https://github.com/Tatane9360/panier-solidaire-91/issues) : la [spécification](https://github.com/Tatane9360/panier-solidaire-91/issues/1) et ses tickets.
 
 ## Sommaire
@@ -86,25 +86,79 @@ src/features/monitoring/      suivi, corrections, export (Coordination)
 src/features/expire-batches/  tâche horaire d'expiration
 src/shared/                   base de données, sessions, contrôle d'accès
 src/shared/notifications/     seul module qui envoie des notifications (push, e-mail)
-scripts/                      script d'installation
+scripts/                      installation, migrations, démo, anonymisation, test de charge
 ```
 
 Une fonctionnalité n'importe jamais le code d'une autre : ce qui est commun passe par `src/shared/`. Les choix structurants sont consignés dans [`docs/adr/`](docs/adr/).
 
 ## Installation et lancement
 
-> Les commandes seront documentées ici au fil du développement.
+### Prérequis
 
-Prérequis prévus :
+- Node.js 26 et pnpm (`corepack enable` active la version de pnpm indiquée dans `package.json`) ;
+- PostgreSQL : par Docker Compose, ou installé sur le poste ;
+- facultatif : Mailpit, pour lire en local l'e-mail de décision d'inscription (fourni par Docker Compose).
 
-- Node.js 26 ;
-- PostgreSQL (installé localement, ou via Docker Compose, facultatif) ;
-- Mailpit pour recevoir en local l'e-mail de décision d'inscription ;
-- une paire de clés VAPID pour les notifications push, propre à chaque installation : `pnpm exec web-push generate-vapid-keys`, à copier dans `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` du fichier `.env` (la clé privée est un secret, jamais dans le dépôt). Le serveur refuse de démarrer sans elles.
+### Avec Docker
 
-La configuration passe par des variables d'environnement, décrites dans un fichier d'exemple sans secret : connexion à la base, expéditeur et serveur SMTP, clés VAPID, durée de session, taille de page du suivi, identifiants du premier compte Coordination.
+```sh
+pnpm install
+cp .env.example .env                    # puis renseigner les clés VAPID (voir plus bas)
+docker compose up -d                    # PostgreSQL, base de test panier_test et Mailpit
+pnpm run install:db                     # tables, Territoire pilote, premier compte Coordination
+pnpm run demo                           # comptes et lots de démonstration
+pnpm run build:css
+pnpm start                              # http://localhost:3000
+```
 
-Un script d'installation crée les tables, le territoire pilote et le premier compte Coordination. Des comptes de démonstration seront fournis pour chaque profil, avec des données entièrement fictives.
+Les e-mails envoyés en local s'affichent dans Mailpit : http://localhost:8025.
+
+### Sans Docker
+
+Avec un PostgreSQL installé sur le poste, créer l'utilisateur et les deux bases attendues par `.env.example` (ou adapter `DATABASE_URL` et `TEST_DATABASE_URL`) :
+
+```sh
+psql -U postgres -c "CREATE USER panier WITH PASSWORD 'panier'" \
+  -c "CREATE DATABASE panier OWNER panier" -c "CREATE DATABASE panier_test OWNER panier"
+```
+
+Puis les mêmes commandes qu'avec Docker, sans `docker compose up -d`. Sans serveur SMTP, l'e-mail de décision d'inscription échoue sans bloquer la décision.
+
+### Variables d'environnement
+
+Elles se lisent dans `.env`, copié depuis [`.env.example`](.env.example) (aucun secret dans le dépôt).
+
+| Variable | Rôle |
+|---|---|
+| `NODE_ENV`, `PORT` | Mode (`production` active le cookie `Secure`) et port HTTP (3000) |
+| `DATABASE_URL` | Base de l'application |
+| `TEST_DATABASE_URL` | Base de test, vidée par les tests |
+| `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Expéditeur et serveur SMTP (Mailpit en local : `localhost:1025`, sans identifiants) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Clés des notifications push et contact du serveur (`mailto:` ou `https:`) |
+| `SESSION_DURATION_MINUTES` | Inactivité avant expiration de la session (30) |
+| `PAGE_SIZE` | Lots par page dans le suivi (50) |
+| `TERRITORY_NAME`, `COORDINATOR_EMAIL`, `COORDINATOR_PASSWORD`, `COORDINATOR_ORGANIZATION_NAME`, `COORDINATOR_ADDRESS` | Territoire pilote et premier compte Coordination, créés par `pnpm run install:db` |
+| `ISSUER_NAME`, `ISSUER_ADDRESS`, `ISSUER_REGISTRATION` | Émetteur imprimé sur les attestations de don |
+
+**Clés VAPID** : une paire propre à chaque installation. Le serveur refuse de démarrer sans elles.
+
+```sh
+pnpm exec web-push generate-vapid-keys
+```
+
+Copier la clé publique dans `VAPID_PUBLIC_KEY` et la clé privée dans `VAPID_PRIVATE_KEY`. La clé privée est un secret : elle reste dans `.env`, jamais dans le dépôt.
+
+### Comptes de démonstration
+
+`pnpm run demo` ajoute des données entièrement fictives, datées autour du jour où il est lancé. Il est relançable sans risque : rien n'est ajouté si les comptes existent déjà.
+
+| Profil | E-mail | Mot de passe | Ce qu'on y voit |
+|---|---|---|---|
+| Commerce | `commerce@example.org` | `demo-panier-91` | « Épicerie des Tilleuls » : un lot de chaque statut (déclaré, réservé, collecté) |
+| Association | `association@example.org` | `demo-panier-91` | « Entraide du Plateau » (ambiant et frais) : lots disponibles, une réservation, une collecte |
+| Coordination | `coordination@example.org` | `change-moi` | Compte créé par `pnpm run install:db` avec les valeurs de `.env.example` ; une inscription en attente (« Boulangerie du Lavoir ») |
+
+Ces mots de passe sont publics : ne jamais lancer `pnpm run demo` sur une base de production.
 
 ## Tests et qualité
 
@@ -114,6 +168,15 @@ Un script d'installation crée les tables, le territoire pilote et le premier co
 - La fusion vers `main` est bloquée si un test échoue.
 - Objectif de charge : 35 lots par heure avec un temps de réponse inférieur à 2 secondes (script Node, voir ci-dessous).
 - Accessibilité : parcours principaux conformes au RGAA 4.1.2.
+
+### Lancer les tests
+
+La base de `TEST_DATABASE_URL` doit exister (Docker Compose la crée) ; les tests y appliquent les migrations et la vident eux-mêmes. PostgreSQL doit être démarré.
+
+```sh
+pnpm test                                                    # toute la suite
+node --env-file=.env --test src/features/reserve-batch/reserve-batch.test.js   # un seul fichier
+```
 
 ### Test de charge de la réservation
 
@@ -140,8 +203,48 @@ Le test réussit (code de sortie 0) si le 95e centile des temps de réponse rest
 - Contrôle d'accès par profil sur chaque route ; chaque compte ne voit que ses propres données.
 - Sessions expirées après 30 minutes d'inactivité ; connexion bloquée temporairement après 5 échecs.
 - Minimisation RGPD : les bénévoles n'ont pas de compte, seul leur prénom est saisi.
-- Les demandes d'accès et de suppression sont traitées manuellement par la Coordination (requêtes SQL et script d'anonymisation documentés).
+- Les demandes d'accès et de suppression sont traitées manuellement par la Coordination (voir [Droit d'accès](#droit-daccès) et [Droit à l'effacement](#droit-à-leffacement--anonymisation)).
 - Aucun secret ni aucune donnée réelle dans ce dépôt.
+
+### Droit d'accès
+
+La Coordination répond à une demande d'accès avec ces requêtes, dans `psql "$DATABASE_URL"`. L'adresse s'écrit en minuscules.
+
+```sql
+\set email 'adresse-du-compte@example.org'
+
+-- Compte (sans le mot de passe haché)
+SELECT id, role, status, email, organization_name, address, cold_capacity, created_at, decided_at, refusal_reason
+FROM account WHERE email = :'email';
+
+-- Lots déclarés (Commerce)
+SELECT batch.* FROM batch JOIN account ON account.id = batch.store_id
+WHERE account.email = :'email' ORDER BY batch.created_at;
+
+-- Réservations, avec les prénoms des bénévoles (Association)
+SELECT reservation.* FROM reservation JOIN account ON account.id = reservation.association_id
+WHERE account.email = :'email' ORDER BY reservation.reserved_at;
+
+-- Appareils abonnés aux notifications
+SELECT push_subscription.endpoint, push_subscription.created_at
+FROM push_subscription JOIN account ON account.id = push_subscription.account_id
+WHERE account.email = :'email';
+```
+
+### Droit à l'effacement : anonymisation
+
+Le compte n'est pas supprimé, car ses lots, réservations et attestations de don doivent rester rattachés pour les indicateurs et les attestations déjà émises. Il est anonymisé, en une transaction :
+
+- e-mail remplacé par `anonyme-<id>@invalide`, nom par « Compte anonymisé », adresse par « Adresse supprimée » ;
+- mot de passe haché effacé et statut `ANONYMIZED` : le compte ne peut plus se connecter, et une session déjà ouverte perd aussitôt l'accès ;
+- appareils abonnés aux notifications supprimés.
+
+```sh
+psql "$DATABASE_URL" -c "SELECT id FROM account WHERE email = 'adresse-du-compte@example.org'"
+pnpm run anonymize <id>
+```
+
+Le script se trouve dans [`scripts/anonymize.js`](scripts/anonymize.js). Les prénoms des bénévoles saisis lors des réservations d'une Association sont conservés avec les réservations.
 
 ## Corriger une décision d'inscription
 
