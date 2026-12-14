@@ -96,7 +96,7 @@ export function certificatePage({ certificate, batches, issuer, backLink }) {
     title: `Attestation de don ${certificate.number}`,
     wide: true,
     content: `
-    <h1 class="mb-1 text-2xl font-bold">Attestation de don</h1>
+    <h1 class="page-title mb-1">Attestation de don</h1>
     <p class="mb-6 text-lg">N° ${escapeHtml(certificate.number)}</p>
     ${certificate.status === 'REPLACED' ? `<p role="note" class="notice notice-warning mb-6">Attestation remplacée${certificate.replaced_by ? ` par <a href="/certificates/${certificate.replaced_by}" class="link">l’attestation ${escapeHtml(certificate.replaced_by_number)}</a>` : ''}.</p>` : ''}
     <div class="mb-6 grid gap-6 sm:grid-cols-2">
@@ -104,7 +104,7 @@ export function certificatePage({ certificate, batches, issuer, backLink }) {
       <section><h2 class="font-bold">Donateur</h2><p>${escapeHtml(certificate.store_name)}<br>${escapeHtml(certificate.store_address)}</p></section>
     </div>
     <p class="mb-4">Dons collectés du ${escapeHtml(formatLocal(certificate.period_start))} au ${escapeHtml(formatLocal(certificate.period_end))} (bornes incluses).</p>
-    <table class="table mb-6">
+    <table class="data-table mb-6">
       <caption class="sr-only">Lots collectés</caption>
       <thead><tr><th scope="col" class="p-2">Nature</th><th scope="col" class="p-2">Quantité</th><th scope="col" class="p-2">Collecté le</th><th scope="col" class="p-2 text-right">Poids</th><th scope="col" class="p-2 text-right">Valeur</th></tr></thead>
       <tbody>${rows}
@@ -134,7 +134,7 @@ export function certificatesListPage({ certificates }) {
     content: `
     <h1 class="page-title mb-6">Mes attestations de don</h1>
     ${certificates.length === 0 ? '<p class="mb-6">Aucune attestation n’a encore été émise pour votre commerce.</p>' : `
-    <table class="table mb-6">
+    <table class="data-table mb-6">
       <caption class="sr-only">Attestations émises</caption>
       <thead><tr><th scope="col" class="p-2">Numéro</th><th scope="col" class="p-2">Période</th><th scope="col" class="p-2">Émise le</th></tr></thead>
       <tbody>${rows}

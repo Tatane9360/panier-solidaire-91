@@ -87,7 +87,7 @@ export function monitoringPage({ batches, filters, stores, associations, total, 
   const table = batches.length === 0
     ? '<p>Aucun lot ne correspond à ces filtres.</p>'
     : `
-    <table class="table">
+    <table class="data-table">
       <caption class="mb-2 text-left font-semibold">${total} lot${total > 1 ? 's' : ''}</caption>
       <thead>
         <tr><th scope="col" class="p-2">Nature</th><th scope="col" class="p-2">Statut</th><th scope="col" class="p-2">Commerce</th><th scope="col" class="p-2">Association</th><th scope="col" class="p-2">Dates clés</th><th scope="col" class="p-2">Actions</th></tr>

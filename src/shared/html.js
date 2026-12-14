@@ -1,3 +1,5 @@
+import { colors } from '../../tailwind.config.js';
+
 // Toute donnée affichée passe par escapeHtml.
 export function escapeHtml(value) {
   return String(value)
@@ -53,7 +55,7 @@ export function page({ title, content, wide = false }) {
   <link rel="stylesheet" href="/app.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="theme-color" content="#166534">
+  <meta name="theme-color" content="${colors.primary.DEFAULT}">
   <script src="/register-sw.js" defer></script>
 </head>
 <body>
