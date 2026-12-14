@@ -36,8 +36,8 @@ export function errorPage(message) {
   return page({
     title: message,
     content: `
-    <h1 class="mb-6 text-2xl font-bold">${escapeHtml(message)}</h1>
-    <p><a href="/" class="underline">Revenir à l’accueil</a></p>`,
+    <h1 class="page-title mb-6">${escapeHtml(message)}</h1>
+    <p><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
 
@@ -56,10 +56,10 @@ export function page({ title, content, wide = false }) {
   <meta name="theme-color" content="#166534">
   <script src="/register-sw.js" defer></script>
 </head>
-<body class="bg-white text-slate-900">
-  <a href="#contenu" class="sr-only focus:not-sr-only">Aller au contenu</a>
-  <header class="border-b border-slate-300 px-4 py-3">
-    <p class="font-bold">Panier Solidaire 91</p>
+<body>
+  <a href="#contenu" class="skip-link">Aller au contenu</a>
+  <header class="site-header">
+    <p class="site-header__name ${wide ? 'max-w-6xl' : 'max-w-2xl'}">Panier Solidaire 91</p>
   </header>
   <main id="contenu" class="mx-auto ${wide ? 'max-w-6xl' : 'max-w-2xl'} px-4 py-6">
 ${content}

@@ -1,0 +1,18 @@
+/* Champs de formulaire : libellé au-dessus, erreur en dessous, bordure contrastée (≥ 3:1). */
+@layer components {
+  .label {
+    @apply block font-semibold text-ink;
+  }
+  .hint {
+    @apply text-sm text-muted;
+  }
+  .field {
+    @apply rounded-lg border border-line bg-surface px-3 py-2.5 text-ink;
+  }
+  .field[aria-invalid='true'] {
+    @apply border-2 border-danger-line;
+  }
+  .error-text {
+    @apply font-semibold text-danger;
+  }
+}

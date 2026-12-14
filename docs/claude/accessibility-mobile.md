@@ -10,6 +10,7 @@
   - contrastes suffisants ;
   - pas d'information portée par la couleur seule (statuts, froid).
 - Ne pas utiliser le DSFR (réservé à l'administration).
+- Tout travail de style ou de page se fait avec le skill `design-taste-frontend` (consigne de l’utilisateur du 14/12/2026), dans les limites de ce module : Tailwind v3.4, RGAA, iOS 15.
 
 ## Écrans et terminaux
 

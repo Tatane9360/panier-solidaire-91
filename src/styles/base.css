@@ -1,0 +1,12 @@
+/* Styles des éléments HTML, sans classe. */
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  /* Focus toujours visible (RGAA), y compris sur les éléments sans classe. */
+  :focus-visible {
+    outline: 3px solid theme('colors.focus');
+    outline-offset: 2px;
+  }
+}
