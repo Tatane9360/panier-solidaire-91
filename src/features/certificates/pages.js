@@ -41,7 +41,7 @@ export function certificateFormPage({ session, stores, values, errors }) {
         ${errors.store_id ? `<p id="erreur-store_id" class="error-text mt-1">${escapeHtml(errors.store_id)}</p>` : ''}
       </div>
       ${field({ name: 'period_start', label: 'Début de la période (inclus)', type: 'date', values, errors })}
-      ${field({ name: 'period_end', label: 'Fin de la période (incluse)', type: 'date', values, errors })}
+      ${field({ name: 'period_end', label: 'Fin de la période (incluse, au plus tard hier)', type: 'date', values, errors })}
       <button type="submit" class="btn btn-primary w-full">Produire l’attestation</button>
     </form>
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
