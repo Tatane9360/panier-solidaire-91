@@ -65,7 +65,7 @@ export function certificatesRoutes({ db, clock, config }) {
     else if (!errors.period_start && values.period_end < values.period_start) {
       errors.period_end = 'La fin de la période doit être le même jour ou après le début.';
     } else if (values.period_end >= clock.now().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })) {
-      // Période terminée (dates ISO, comparées en texte) : une collecte à venir ne peut plus s'y ajouter.
+      // Période terminée (dates ISO « sv-SE », comparées en texte) : une collecte normale ne peut plus s'y ajouter.
       errors.period_end = 'La période doit être terminée : choisissez une date de fin au plus tard hier.';
     }
     const sendErrors = async () => res.status(400).send(
