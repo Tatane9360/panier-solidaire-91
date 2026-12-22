@@ -39,6 +39,10 @@ const SELECT_BATCH = `
          cold_requirement, status
   FROM batch WHERE id = $1`;
 
+// S'oppose au FOR UPDATE de la réservation, mais laisse une émission d'attestation simultanée référencer
+// le lot (clé étrangère) : avec FOR UPDATE, les deux opérations pourraient s'attendre l'une l'autre.
+const LOCK = 'FOR NO KEY UPDATE';
+
 // Refus dans la transaction : code HTTP et message.
 class Refused extends Error {
   constructor(status, message) {
@@ -87,7 +91,7 @@ export function correctBatchRoutes({ db, clock }) {
     let errors;
     try {
       errors = await db.withTransaction(async (client) => {
-        const { rows: [batch] } = await client.query(`${SELECT_BATCH} FOR UPDATE`, [req.params.id]);
+        const { rows: [batch] } = await client.query(`${SELECT_BATCH} ${LOCK}`, [req.params.id]);
         if (!batch) throw new Refused(404, NOT_FOUND);
         const fields = CORRECTABLE[batch.status];
         if (!fields) throw new Refused(409, 'Ce lot ne peut plus être corrigé.');
@@ -171,8 +175,8 @@ export function correctBatchRoutes({ db, clock }) {
     let missingReason = false;
     try {
       await db.withTransaction(async (client) => {
-        // Même verrou FOR UPDATE que la réservation : annulation et réservation ne se croisent pas.
-        const { rows: [batch] } = await client.query(`${SELECT_BATCH} FOR UPDATE`, [req.params.id]);
+        // Même lot verrouillé que la réservation : annulation et réservation ne se croisent pas.
+        const { rows: [batch] } = await client.query(`${SELECT_BATCH} ${LOCK}`, [req.params.id]);
         if (!batch) throw new Refused(404, NOT_FOUND);
         if (!CANCELLABLE.includes(batch.status)) throw new Refused(409, 'Ce lot ne peut plus être annulé.');
         if (!reason) {

@@ -1,5 +1,6 @@
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { setTimeout } from 'node:timers/promises';
 import { setupTestApp } from '../../shared/testing.js';
 import { anonymize } from '../../../scripts/anonymize.js';
 
@@ -91,6 +92,32 @@ test('correcting the weight of a certified batch warns first, then replaces the 
   assert.equal(Number(old.total_weight_kg), 10);
   assert.equal(Number(replacement.total_weight_kg), 8.5);
 });
+
+// Une émission tient le verrou d'émission, puis référence le lot (clé étrangère) pendant qu'une autre
+// opération a verrouillé ce lot et attend le verrou d'émission : sans précaution, interblocage.
+for (const [action, form] of [
+  ['edit', { weight_kg: '8', value_eur: '20', reason: 'Erreur de pesée' }],
+  ['cancel', { reason: 'Doublon' }],
+]) {
+  test(`${action} on a certified batch does not deadlock with a certificate being issued`, async () => {
+    const { store, client } = await setup();
+    const batchId = await collectedBatch(store.id);
+    let operation;
+    await env.db.withTransaction(async (issuing) => {
+      await issuing.query('SELECT pg_advisory_xact_lock(91001)');
+      operation = client.post(`/monitoring/batches/${batchId}/${action}`, form);
+      let waiting = 0;
+      for (let i = 0; i < 100 && !waiting; i += 1) {
+        await setTimeout(20);
+        waiting = (await env.db.query("SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")).rowCount;
+      }
+      assert.equal(waiting, 1);
+      // Verrou que pose la clé étrangère de certificate_batch ; NOWAIT échoue si le lot est bloqué.
+      await issuing.query('SELECT id FROM batch WHERE id = $1 FOR KEY SHARE NOWAIT', [batchId]);
+    }).finally(() => operation);
+    assert.equal((await operation).status, 303);
+  });
+}
 
 test('a late pickup inside the period of an issued certificate replaces it, and the store still reads the old one', async () => {
   const { store, client } = await setup();
