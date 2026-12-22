@@ -226,6 +226,10 @@ WHERE account.email = :'email' ORDER BY batch.created_at;
 SELECT reservation.* FROM reservation JOIN account ON account.id = reservation.association_id
 WHERE account.email = :'email' ORDER BY reservation.reserved_at;
 
+-- Attestations de don, avec le nom et l'adresse figés à l'émission (Commerce)
+SELECT donation_certificate.* FROM donation_certificate JOIN account ON account.id = donation_certificate.store_id
+WHERE account.email = :'email' ORDER BY donation_certificate.issued_at;
+
 -- Appareils abonnés aux notifications
 SELECT push_subscription.endpoint, push_subscription.created_at
 FROM push_subscription JOIN account ON account.id = push_subscription.account_id

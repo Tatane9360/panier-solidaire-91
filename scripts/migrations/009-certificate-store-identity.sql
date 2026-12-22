@@ -1,4 +1,5 @@
 -- Le nom et l'adresse du commerce sont figés à l'émission : anonymiser le compte ne change pas l'attestation.
+-- Commerce déjà anonymisé avant cette migration : son nom d'origine est perdu, l'attestation garde « Compte anonymisé ».
 ALTER TABLE donation_certificate ADD COLUMN store_name text, ADD COLUMN store_address text;
 
 UPDATE donation_certificate
