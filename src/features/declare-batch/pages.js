@@ -12,16 +12,16 @@ export function batchFormPage({ session, values, errors }) {
   return page({
     title: summary ? 'Erreur – Déclarer un lot' : 'Déclarer un lot',
     content: `
-    <h1 class="mb-6 text-2xl font-bold">Déclarer un lot</h1>
+    <h1 class="page-title mb-6">Déclarer un lot</h1>
     ${summary}
     <p class="mb-4">Tous les champs sont obligatoires.</p>
     <form method="post" action="/batches/review" class="space-y-4">
       ${csrfField(session)}
       <input type="hidden" name="submission_token" value="${escapeHtml(values.submission_token)}">
       ${batchFields({ values, errors })}
-      <button type="submit" class="w-full rounded bg-green-800 px-4 py-3 font-semibold text-white">Valider</button>
+      <button type="submit" class="btn btn-primary w-full">Valider</button>
     </form>
-    <p class="mt-6"><a href="/" class="underline">Revenir à l’accueil</a></p>`,
+    <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
 
@@ -42,20 +42,20 @@ export function batchReviewPage({ session, values }) {
   return page({
     title: 'Vérifier le lot',
     content: `
-    <h1 class="mb-6 text-2xl font-bold">Vérifier le lot</h1>
-    <section class="mb-6 rounded border border-slate-400 p-4">
-      <h2 class="mb-2 text-lg font-bold">${escapeHtml(values.nature)}</h2>
+    <h1 class="page-title mb-6">Vérifier le lot</h1>
+    <section class="card mb-6">
+      <h2 class="section-title mb-2">${escapeHtml(values.nature)}</h2>
       ${batchDetails(values)}
     </section>
     <form method="post" action="/batches" class="mb-4">
       ${csrfField(session)}
       ${hiddenFields(values)}
-      <button type="submit" class="w-full rounded bg-green-800 px-4 py-3 font-semibold text-white">Confirmer la déclaration</button>
+      <button type="submit" class="btn btn-primary w-full">Confirmer la déclaration</button>
     </form>
     <form method="post" action="/batches/review">
       ${csrfField(session)}
       ${hiddenFields(values)}
-      <button type="submit" name="edit" value="1" class="w-full rounded border border-slate-700 px-4 py-3">Modifier</button>
+      <button type="submit" name="edit" value="1" class="btn btn-secondary w-full">Modifier</button>
     </form>`,
   });
 }
@@ -63,15 +63,15 @@ export function batchReviewPage({ session, values }) {
 export function myBatchesPage({ session, batches, declared, duplicate }) {
   let notice = '';
   if (declared) {
-    notice = '<p role="status" class="mb-4 border-l-4 border-green-700 bg-green-50 p-3 text-green-900">Lot déclaré.</p>';
+    notice = '<p role="status" class="notice notice-success mb-4">Lot déclaré.</p>';
   }
   if (duplicate) {
-    notice = `<p role="status" class="mb-4 border-l-4 border-amber-700 bg-amber-50 p-3 text-amber-900">Ce formulaire avait déjà été envoyé : le lot n’a été déclaré qu’une fois. Pour déclarer un autre lot, ouvrez un nouveau formulaire.</p>`;
+    notice = `<p role="status" class="notice notice-warning mb-4">Ce formulaire avait déjà été envoyé : le lot n’a été déclaré qu’une fois. Pour déclarer un autre lot, ouvrez un nouveau formulaire.</p>`;
   }
   const items = batches
     .map((batch) => `
-      <li class="rounded border border-slate-400 p-4">
-        <h2 class="text-lg font-bold">${escapeHtml(batch.nature)}</h2>
+      <li class="card">
+        <h2 class="section-title">${escapeHtml(batch.nature)}</h2>
         <p class="mb-2">Statut : <strong>${STATUS_LABELS[batch.status]}</strong></p>
         ${batchDetails(batch)}
         ${batch.collected_at ? `<dl class="mt-1 grid grid-cols-2 gap-x-4"><dt class="font-semibold">Collecté le</dt><dd>${escapeHtml(formatLocal(batch.collected_at))}</dd></dl>` : ''}
@@ -81,10 +81,10 @@ export function myBatchesPage({ session, batches, declared, duplicate }) {
   return page({
     title: 'Mes lots',
     content: `
-    <h1 class="mb-6 text-2xl font-bold">Mes lots</h1>
+    <h1 class="page-title mb-6">Mes lots</h1>
     ${notice}
-    <p class="mb-6"><a href="/batches/new" class="inline-block w-full rounded bg-green-800 px-4 py-3 text-center font-semibold text-white">Déclarer un lot</a></p>
+    <p class="mb-6"><a href="/batches/new" class="btn btn-primary w-full">Déclarer un lot</a></p>
     ${batches.length === 0 ? '<p>Aucun lot déclaré pour l’instant.</p>' : `<ul class="space-y-4">${items}</ul>`}
-    <p class="mt-6"><a href="/" class="underline">Revenir à l’accueil</a></p>`,
+    <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }

@@ -1,0 +1,18 @@
+/* Encadrés de message. Le texte porte le sens ; la couleur ne fait que le souligner (RGAA). */
+@layer components {
+  .notice {
+    @apply rounded-r-lg border-l-4 p-3;
+  }
+  .notice-success {
+    @apply border-success-line bg-success-soft text-success;
+  }
+  .notice-warning {
+    @apply border-warning-line bg-warning-soft text-warning;
+  }
+  .notice-error {
+    @apply border-danger-line bg-danger-soft text-danger;
+  }
+  .notice-info {
+    @apply border-primary bg-primary-soft text-ink;
+  }
+}

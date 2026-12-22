@@ -24,23 +24,23 @@ function errorAttributes(errors, name) {
 
 function errorMessage(errors, name) {
   return errors[name]
-    ? `<p id="erreur-${name}" class="mt-1 font-semibold text-red-800">${escapeHtml(errors[name])}</p>`
+    ? `<p id="erreur-${name}" class="error-text mt-1">${escapeHtml(errors[name])}</p>`
     : '';
 }
 
 function inputField({ name, values, errors, type = 'text', inputmode = '', hint = '' }) {
   const mode = inputmode ? ` inputmode="${inputmode}"` : '';
-  const hintBlock = hint ? `<p id="aide-${name}" class="text-sm text-slate-700">${hint}</p>` : '';
+  const hintBlock = hint ? `<p id="aide-${name}" class="hint">${hint}</p>` : '';
   // Le lecteur d'écran annonce l'aide puis l'erreur avec le champ.
   const describedBy = [hint && `aide-${name}`, errors[name] && `erreur-${name}`].filter(Boolean).join(' ');
   const invalid = errors[name] ? ' aria-invalid="true"' : '';
   const described = describedBy ? ` aria-describedby="${describedBy}"` : '';
   return `
       <div>
-        <label for="${name}" class="block font-semibold">${LABELS[name]}</label>
+        <label for="${name}" class="label">${LABELS[name]}</label>
         ${hintBlock}
         <input id="${name}" name="${name}" type="${type}"${mode} required value="${escapeHtml(values[name] ?? '')}"${invalid}${described}
-          class="mt-1 w-full rounded border border-slate-500 p-3">
+          class="field mt-1 w-full">
         ${errorMessage(errors, name)}
       </div>`;
 }
@@ -58,7 +58,7 @@ function radioField({ name, options, values, errors }) {
     .join('');
   return `
       <fieldset id="${name}">
-        <legend class="font-semibold">${LABELS[name]}</legend>
+        <legend class="label">${LABELS[name]}</legend>
         ${radios}
         ${errorMessage(errors, name)}
       </fieldset>`;
@@ -67,10 +67,10 @@ function radioField({ name, options, values, errors }) {
 export function errorSummary(errors, title) {
   const messages = Object.keys(LABELS)
     .filter((name) => errors[name])
-    .map((name) => `<li><a href="#${name}" class="underline">${LABELS[name]} : ${escapeHtml(errors[name])}</a></li>`)
+    .map((name) => `<li><a href="#${name}" class="link">${LABELS[name]} : ${escapeHtml(errors[name])}</a></li>`)
     .join('');
   if (!messages) return '';
-  return `<div role="alert" class="mb-4 border-l-4 border-red-700 bg-red-50 p-3 text-red-900">
+  return `<div role="alert" class="notice notice-error mb-4">
       <p class="font-semibold">${title}</p>
       <ul class="list-disc pl-5">${messages}</ul>
     </div>`;

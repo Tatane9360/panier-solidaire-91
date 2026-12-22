@@ -1,0 +1,29 @@
+/* Gabarit des pages : en-tête, titres, cartes, liens. Coins arrondis : rounded-lg partout. */
+@layer components {
+  .site-header {
+    @apply bg-primary py-3 text-white;
+  }
+  .site-header__name {
+    @apply mx-auto px-4 text-lg font-bold tracking-tight;
+  }
+
+  /* Lien d’évitement : masqué jusqu’à ce qu’il reçoive le focus clavier. */
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded-lg focus:bg-surface focus:p-2 focus:text-ink;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-ink;
+  }
+  .section-title {
+    @apply text-lg font-bold text-ink;
+  }
+
+  .card {
+    @apply rounded-lg border border-line-subtle bg-surface p-4;
+  }
+
+  .link {
+    @apply font-medium text-primary underline underline-offset-2 hover:text-primary-hover;
+  }
+}

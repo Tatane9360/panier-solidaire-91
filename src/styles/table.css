@@ -1,0 +1,12 @@
+/* Tableaux de la Coordination (ordinateur). */
+@layer components {
+  .data-table {
+    @apply w-full border-collapse bg-surface text-left;
+  }
+  .data-table th {
+    @apply border-b-2 border-line p-2 font-semibold;
+  }
+  .data-table td {
+    @apply border-b border-line-subtle p-2 align-top;
+  }
+}

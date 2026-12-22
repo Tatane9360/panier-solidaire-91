@@ -53,8 +53,8 @@ test('monitoring shows the association of an active reservation only', async () 
   const client = await coordinatorClient();
 
   const { body } = await client.get('/monitoring/batches');
-  assert.match(body, /<td class="p-2">Entraide 91<\/td>/);
-  assert.doesNotMatch(body, /<td class="p-2">Ancienne Asso<\/td>/);
+  assert.match(body, /<td>Entraide 91<\/td>/);
+  assert.doesNotMatch(body, /<td>Ancienne Asso<\/td>/);
   assert.match(body, /Réservé le 02\/11\/2026 11:00/);
 });
 

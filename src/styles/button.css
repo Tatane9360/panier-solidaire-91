@@ -1,0 +1,16 @@
+/* Boutons : une seule hauteur tactile (44 px minimum), un seul accent. */
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 py-2.5 text-center font-semibold
+      transition-colors active:translate-y-px;
+  }
+  .btn-primary {
+    @apply bg-primary text-white hover:bg-primary-hover;
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-ink hover:bg-canvas;
+  }
+  .btn-danger {
+    @apply border-2 border-danger-line bg-surface text-danger hover:bg-danger-soft;
+  }
+}
