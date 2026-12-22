@@ -71,7 +71,7 @@ ${body}
 // `overlap` : le premier bloc remonte sur le bandeau. `photo` : image de fond du bandeau.
 // `wide` élargit la page sur ordinateur, pour les tableaux et les cartes en plusieurs colonnes.
 export function page({ title, heading = title, content, overlap = false, photo = '', wide = false }) {
-  const width = wide ? 'max-w-6xl' : 'max-w-2xl';
+  const width = wide ? 'max-w-6xl 2xl:max-w-7xl' : 'max-w-2xl';
   const background = photo
     ? `<img src="${photo}" alt="" width="900" height="675" class="page-head__photo"><div class="page-head__veil"></div>`
     : '';
@@ -89,6 +89,11 @@ export function page({ title, heading = title, content, overlap = false, photo =
     <div class="page-body ${width}">
 ${content}
     </div>
-  </main>`,
+  </main>
+  <footer class="page-foot">
+    <img src="/images/tomatoes.webp" alt="" width="900" height="675" loading="lazy" class="page-foot__photo">
+    <div class="page-foot__veil"></div>
+    <p class="relative mx-auto w-full ${width} px-5">Les invendus d’aujourd’hui<br>font les repas de demain.</p>
+  </footer>`,
   });
 }

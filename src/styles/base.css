@@ -14,7 +14,7 @@
   }
 
   body {
-    @apply bg-canvas font-sans text-ink antialiased print:bg-transparent;
+    @apply bg-canvas font-sans text-ink antialiased lg:flex lg:min-h-screen lg:flex-col print:block print:bg-transparent;
   }
   input[type='radio'],
   input[type='checkbox'] {

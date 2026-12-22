@@ -23,7 +23,7 @@
 | Suivi de tous les lots | Coordination | ordinateur |
 | Produire une attestation | Coordination | ordinateur |
 
-Tous les écrans Commerce et Association sont conçus d'abord pour le mobile. Sur ordinateur, ils utilisent la largeur : cartes en plusieurs colonnes (`card-grid`, `home`), jamais une seule colonne étroite pour une liste (consigne de l’utilisateur du 22/12/2026).
+Tous les écrans Commerce et Association sont conçus d'abord pour le mobile. Sur ordinateur, ils utilisent la largeur : cartes en plusieurs colonnes (`card-grid`, `home`), jamais une seule colonne étroite pour une liste (consigne de l’utilisateur du 22/12/2026). Pas de grand vide non plus : le bas de page (`page-foot`, ordinateur seulement) s’étire pour remplir l’écran.
 
 ## Ancien smartphone
 

@@ -34,6 +34,18 @@
     @apply relative mx-auto px-5 pb-10 pt-6;
   }
 
+  /* Bas de page, sur ordinateur : il s'étire pour remplir l'écran sous une page courte. */
+  .page-foot {
+    @apply relative mt-8 hidden min-h-[9rem] grow items-center overflow-hidden bg-primary-hover py-8 font-title text-2xl font-bold leading-tight text-surface lg:flex print:hidden;
+    border-radius: 50% 50% 0 0 / 32px 32px 0 0;
+  }
+  .page-foot__photo {
+    @apply absolute inset-y-0 right-0 h-full w-1/2 object-cover;
+  }
+  .page-foot__veil {
+    @apply absolute inset-y-0 right-0 w-1/2 bg-gradient-to-r from-primary-hover to-primary-hover/20;
+  }
+
   .skip-link {
     @apply sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-field focus:bg-surface focus:px-4 focus:py-2 focus:text-ink;
   }
