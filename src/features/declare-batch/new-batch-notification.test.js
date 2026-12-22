@@ -98,6 +98,23 @@ test('a failing push service is logged and does not block the declaration', asyn
   assert.equal(logged.mock.callCount(), 1);
 });
 
+test('a failing search for the associations to notify is logged and does not block the declaration', async (t) => {
+  const { client } = await loggedIn({ role: 'STORE' });
+  const logged = t.mock.method(console, 'error', () => {});
+  // Pendant la déclaration, seule cette recherche lit cette colonne : la renommer simule une panne après l'enregistrement du lot.
+  await env.db.query('ALTER TABLE account RENAME COLUMN cold_capacity TO unavailable');
+  try {
+    const response = await declare(client);
+    assert.equal(response.status, 303);
+    assert.equal(response.location, '/batches?declared=1');
+  } finally {
+    await env.db.query('ALTER TABLE account RENAME COLUMN unavailable TO cold_capacity');
+  }
+  const { rows } = await env.db.query("SELECT count(*)::int AS count FROM batch WHERE status = 'DECLARED'");
+  assert.equal(rows[0].count, 1);
+  assert.equal(logged.mock.callCount(), 1);
+});
+
 test('a device whose subscription is gone is removed, the others are still notified', async () => {
   const { client } = await loggedIn({ role: 'STORE' });
   const gone = await subscribedAssociation({ cold_capacity: ['CHILLED'] });
