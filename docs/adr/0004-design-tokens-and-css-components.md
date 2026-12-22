@@ -10,3 +10,12 @@ Le ticket #27 proposait plutôt des composants en fonctions JS (`button()`, `tex
 Tailwind reste en **v3.4** : la v4 exige Safari 16.4 et exclut les iPhone bloqués sous iOS 15 (voir [accessibility-mobile.md](../claude/accessibility-mobile.md#ancien-smartphone)).
 
 Revenir en arrière veut dire réécrire les classes de toutes les pages ; ajouter plus tard des fonctions JS pour un motif très répété reste possible sans toucher aux tokens.
+
+## Refonte visuelle du 22/12/2026 (#50)
+
+Le principe ne change pas ; les tokens et les composants portent une nouvelle identité, validée sur maquette :
+
+- **Tokens ajoutés** : `highlight` (mise en avant, jaune), `cold` (en-tête d'un lot selon son niveau de froid), polices `sans` (Figtree) et `title` (Bricolage Grotesque), arrondis `card` et `field`, ombre `card`.
+- **Fonctions JS pour les motifs très répétés**, comme prévu ci-dessus : `batchHead` et `detail` (`src/shared/batch-card.js`), partagées par `declare-batch` et `reserve-batch`.
+- **Polices, photos et icônes servies par l'application**, sans dépendance ni appel à un service tiers (aucune adresse IP transmise à Google Fonts) ; licences et sources dans `public/fonts/` et `public/images/CREDITS.txt`.
+- **Animations en CSS seulement** (`src/styles/motion.css`), sous `prefers-reduced-motion: no-preference`.

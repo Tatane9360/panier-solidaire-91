@@ -5,17 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hors ligne – Panier Solidaire 91</title>
   <link rel="stylesheet" href="/app.css">
-  <!-- Page statique : couleur recopiée du token primary (tailwind.config.js), comme le manifeste. -->
-  <meta name="theme-color" content="#166534">
+  <!-- Page statique : couleur recopiée du token primary.hover (tailwind.config.js), comme le manifeste. -->
+  <meta name="theme-color" content="#0f4d2a">
 </head>
 <body>
   <header class="site-header">
-    <p class="site-header__name max-w-2xl">Panier Solidaire 91</p>
+    <div class="mx-auto max-w-2xl px-5">
+      <p class="brand"><span class="brand__mark"><svg class="icon" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,88,216.93,201.06A8,8,0,0,1,209,208H47a8,8,0,0,1-7.93-6.94L24,88Z" opacity="0.2"/><path d="M136,120v56a8,8,0,0,1-16,0V120a8,8,0,0,1,16,0Zm36.84-.8-5.6,56A8,8,0,0,0,174.4,184a7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.95-7.2l5.6-56a8,8,0,0,0-15.92-1.6Zm-89.68,0a8,8,0,0,0-15.92,1.6l5.6,56a8,8,0,0,0,8,7.2,7.32,7.32,0,0,0,.81,0,8,8,0,0,0,7.16-8.76ZM239.93,89.06,224.86,202.12A16.06,16.06,0,0,1,209,216H47a16.06,16.06,0,0,1-15.86-13.88L16.07,89.06A8,8,0,0,1,24,80H68.37L122,18.73a8,8,0,0,1,12,0L187.63,80H232a8,8,0,0,1,7.93,9.06ZM89.63,80h76.74L128,36.15ZM222.86,96H33.14L47,200H209Z"/></svg></span>Panier Solidaire 91</p>
+    </div>
   </header>
-  <main class="mx-auto max-w-2xl px-4 py-6">
-    <h1 class="page-title mb-6">Vous êtes hors ligne</h1>
-    <p class="mb-4">Le réseau est indisponible. Les lots et les réservations ne s’affichent qu’avec une connexion : aucune donnée n’est gardée sur l’appareil.</p>
-    <p><a href="/" class="link">Réessayer</a></p>
+  <main>
+    <div class="page-head">
+      <img src="/images/basket.webp" alt="" width="900" height="616" class="page-head__photo"><div class="page-head__veil"></div>
+      <div class="relative mx-auto max-w-2xl px-5"><h1 class="page-title">Vous êtes hors ligne</h1></div>
+    </div>
+    <div class="page-body max-w-2xl">
+      <p class="mb-4">Le réseau est indisponible. Les lots et les réservations ne s’affichent qu’avec une connexion : aucune donnée n’est gardée sur l’appareil.</p>
+      <p><a href="/" class="link">Réessayer</a></p>
+    </div>
   </main>
 </body>
 </html>

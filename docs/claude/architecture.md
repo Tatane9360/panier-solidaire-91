@@ -34,7 +34,8 @@ src/features/monitoring/      suivi, correction, export, signalements (Coordinat
 src/features/expire-batches/  tâche horaire d'expiration
 src/shared/                   base de données, sessions, droits par profil
 src/shared/notifications/     seul module qui envoie des notifications (push, e-mail)
-src/styles/                   composants CSS (boutons, champs, encadrés, tableaux) ; tokens dans tailwind.config.js (ADR 0004)
+src/styles/                   composants CSS (gabarit, boutons, champs, lots, animations) ; tokens dans tailwind.config.js (ADR 0004)
+public/                       fichiers servis tels quels : polices, photos, icônes, scripts du navigateur
 scripts/                      installation, migrations, démo (`demo.js`), anonymisation (`anonymize.js`), test de charge
 ```
 

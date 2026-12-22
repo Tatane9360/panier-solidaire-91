@@ -10,7 +10,9 @@
   - contrastes suffisants ;
   - pas d'information portée par la couleur seule (statuts, froid).
 - Ne pas utiliser le DSFR (réservé à l'administration).
-- Tout travail de style ou de page se fait avec le skill `design-taste-frontend` (consigne de l’utilisateur du 14/12/2026), dans les limites de ce module : Tailwind v3.4, RGAA, iOS 15.
+- Tout travail de style ou de page se fait avec les skills `design-taste-frontend` et `ui-ux-pro-max` (consignes de l’utilisateur des 14 et 22/12/2026), dans les limites de ce module : Tailwind v3.4, RGAA, iOS 15.
+- Photos et icônes décoratives : `alt=""` ou `aria-hidden="true"`, le texte à côté porte le sens. Animations : `src/styles/motion.css` uniquement, jamais dans les tableaux de la Coordination.
+- Tableau : toujours dans un cadre `.table-scroll` (`role="region"`, `aria-label`, `tabindex="0"`), pour ne pas faire déborder la page à 320 px.
 
 ## Écrans et terminaux
 

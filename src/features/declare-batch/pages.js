@@ -1,5 +1,7 @@
 import { batchFields, errorSummary } from '../../shared/batch-form-html.js';
-import { page, escapeHtml, csrfField, COLD_LABELS, STATUS_LABELS, formatLocal, formatDecimal } from '../../shared/html.js';
+import { page, escapeHtml, csrfField, STATUS_LABELS, formatLocal, formatDecimal } from '../../shared/html.js';
+import { batchHead, detail } from '../../shared/batch-card.js';
+import { ICONS } from '../../shared/icons.js';
 
 function hiddenFields(values) {
   return Object.entries(values)
@@ -11,8 +13,8 @@ export function batchFormPage({ session, values, errors }) {
   const summary = errorSummary(errors, 'Le lot n’a pas pu être validé :');
   return page({
     title: summary ? 'Erreur – Déclarer un lot' : 'Déclarer un lot',
+    heading: 'Déclarer un lot',
     content: `
-    <h1 class="page-title mb-6">Déclarer un lot</h1>
     ${summary}
     <p class="mb-4">Tous les champs sont obligatoires.</p>
     <form method="post" action="/batches/review" class="space-y-4">
@@ -25,27 +27,24 @@ export function batchFormPage({ session, values, errors }) {
   });
 }
 
-// Liste <dl> des informations d'un lot, partagée par le récapitulatif et « mes lots ».
+// Informations d'un lot, partagées par le récapitulatif et « mes lots ».
 function batchDetails(batch) {
   return `
-        <dl class="grid grid-cols-2 gap-x-4 gap-y-1">
-          <dt class="font-semibold">Quantité</dt><dd>${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}</dd>
-          <dt class="font-semibold">Poids</dt><dd>${escapeHtml(formatDecimal(batch.weight_kg))} kg</dd>
-          <dt class="font-semibold">Valeur</dt><dd>${escapeHtml(formatDecimal(batch.value_eur))} €</dd>
-          <dt class="font-semibold">Date limite</dt><dd>${escapeHtml(batch.date_type)} ${escapeHtml(formatLocal(batch.expiry_date))}</dd>
-          <dt class="font-semibold">Créneau de retrait</dt><dd>du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end))}</dd>
-          <dt class="font-semibold">Froid</dt><dd>${COLD_LABELS[batch.cold_requirement]}</dd>
-        </dl>`;
+          ${detail('Quantité', `${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}`)}
+          ${detail('Poids', `${escapeHtml(formatDecimal(batch.weight_kg))} kg`)}
+          ${detail('Valeur', `${escapeHtml(formatDecimal(batch.value_eur))} €`)}
+          ${detail('Date limite', `${escapeHtml(batch.date_type)} ${escapeHtml(formatLocal(batch.expiry_date))}`, ICONS.calendar)}
+          ${detail('Créneau de retrait', `du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end))}`, ICONS.clock)}`;
 }
 
 export function batchReviewPage({ session, values }) {
   return page({
     title: 'Vérifier le lot',
     content: `
-    <h1 class="page-title mb-6">Vérifier le lot</h1>
     <section class="card mb-6">
-      <h2 class="section-title mb-2">${escapeHtml(values.nature)}</h2>
-      ${batchDetails(values)}
+      ${batchHead(values)}
+      <dl class="details">${batchDetails(values)}
+      </dl>
     </section>
     <form method="post" action="/batches" class="mb-4">
       ${csrfField(session)}
@@ -70,21 +69,21 @@ export function myBatchesPage({ session, batches, declared, duplicate }) {
   }
   const items = batches
     .map((batch) => `
-      <li class="card">
-        <h2 class="section-title">${escapeHtml(batch.nature)}</h2>
-        <p class="mb-2">Statut : <strong>${STATUS_LABELS[batch.status]}</strong></p>
-        ${batchDetails(batch)}
-        ${batch.collected_at ? `<dl class="mt-1 grid grid-cols-2 gap-x-4"><dt class="font-semibold">Collecté le</dt><dd>${escapeHtml(formatLocal(batch.collected_at))}</dd></dl>` : ''}
-        ${batch.reserved_by_name ? `<dl class="mt-1 grid grid-cols-2 gap-x-4"><dt class="font-semibold">Bénévole</dt><dd>${escapeHtml(batch.collected_by_name ?? batch.reserved_by_name)}</dd></dl>` : ''}
+      <li class="card rise">
+        ${batchHead(batch)}
+        <p class="mb-3">Statut : <strong>${STATUS_LABELS[batch.status]}</strong></p>
+        <dl class="details">${batchDetails(batch)}
+          ${batch.collected_at ? detail('Collecté le', escapeHtml(formatLocal(batch.collected_at)), ICONS.basket) : ''}
+          ${batch.reserved_by_name ? detail('Bénévole', escapeHtml(batch.collected_by_name ?? batch.reserved_by_name), ICONS.user) : ''}
+        </dl>
       </li>`)
     .join('');
   return page({
     title: 'Mes lots',
     content: `
-    <h1 class="page-title mb-6">Mes lots</h1>
     ${notice}
     <p class="mb-6"><a href="/batches/new" class="btn btn-primary w-full">Déclarer un lot</a></p>
-    ${batches.length === 0 ? '<p>Aucun lot déclaré pour l’instant.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    ${batches.length === 0 ? '<p class="card">Aucun lot déclaré pour l’instant.</p>' : `<ul class="space-y-4">${items}</ul>`}
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }

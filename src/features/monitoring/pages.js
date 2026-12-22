@@ -87,6 +87,7 @@ export function monitoringPage({ batches, filters, stores, associations, total, 
   const table = batches.length === 0
     ? '<p>Aucun lot ne correspond à ces filtres.</p>'
     : `
+    <div class="table-scroll" role="region" aria-label="Lots suivis" tabindex="0">
     <table class="data-table">
       <caption class="mb-2 text-left font-semibold">${total} lot${total > 1 ? 's' : ''}</caption>
       <thead>
@@ -94,12 +95,12 @@ export function monitoringPage({ batches, filters, stores, associations, total, 
       </thead>
       <tbody>${rows}
       </tbody>
-    </table>`;
+    </table>
+    </div>`;
   return page({
     title: 'Suivi des lots',
     wide: true,
     content: `
-    <h1 class="page-title mb-6">Suivi des lots</h1>
     ${filterForm({ filters, stores, associations })}
     ${table}
     ${pagination({ filters, pageNumber, pageCount })}
@@ -132,7 +133,6 @@ export function indicatorsFormPage({ year, quarter }) {
   return page({
     title: 'Indicateurs trimestriels',
     content: `
-    <h1 class="page-title mb-6">Indicateurs trimestriels</h1>
     <p class="mb-4">Téléchargez les indicateurs d’un trimestre (heure de Paris) au format CSV, à transmettre au Conseil départemental.</p>
     <form method="get" action="/monitoring/indicators" class="flex flex-wrap items-end gap-4">
       <div>

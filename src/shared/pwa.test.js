@@ -44,6 +44,7 @@ test('the service worker precaches only the offline page and static files that t
   const files = JSON.parse(list.replaceAll("'", '"'));
   assert.deepEqual(files, [
     '/offline.html', '/app.css', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+    '/fonts/bricolage-grotesque.woff2', '/fonts/figtree.woff2', '/images/basket.webp',
   ]);
   for (const file of files) assert.equal((await env.client().get(file)).status, 200, file);
 });

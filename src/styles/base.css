@@ -1,12 +1,23 @@
-/* Styles des éléments HTML, sans classe. */
+/* Polices et styles des éléments HTML, sans classe. */
 @layer base {
-  body {
-    @apply bg-canvas text-ink antialiased;
+  @font-face {
+    font-family: 'Bricolage Grotesque';
+    src: url('/fonts/bricolage-grotesque.woff2') format('woff2');
+    font-weight: 200 800;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Figtree';
+    src: url('/fonts/figtree.woff2') format('woff2');
+    font-weight: 300 900;
+    font-display: swap;
   }
 
-  /* Focus toujours visible (RGAA), y compris sur les éléments sans classe. */
-  :focus-visible {
-    outline: 3px solid theme('colors.focus');
-    outline-offset: 2px;
+  body {
+    @apply bg-canvas font-sans text-ink antialiased print:bg-transparent;
+  }
+  input[type='radio'],
+  input[type='checkbox'] {
+    @apply mr-2 h-5 w-5 align-middle accent-primary;
   }
 }

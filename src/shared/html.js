@@ -1,4 +1,5 @@
 import { colors } from '../../tailwind.config.js';
+import { ICONS } from './icons.js';
 
 // Toute donnée affichée passe par escapeHtml.
 export function escapeHtml(value) {
@@ -38,15 +39,14 @@ export function errorPage(message) {
   return page({
     title: message,
     content: `
-    <h1 class="page-title mb-6">${escapeHtml(message)}</h1>
     <p><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
 
-// Gabarit commun. `title` est du texte, `content` du HTML déjà échappé.
-// `wide` élargit la colonne, pour les tableaux de la Coordination sur ordinateur.
-export function page({ title, content, wide = false }) {
-  const width = wide ? 'max-w-6xl' : 'max-w-2xl';
+export const BRAND = `<p class="brand"><span class="brand__mark">${ICONS.basket}</span>Panier Solidaire 91</p>`;
+
+// Document HTML complet. `title` est du texte, `body` du HTML déjà échappé.
+export function htmlDocument({ title, body }) {
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -56,17 +56,39 @@ export function page({ title, content, wide = false }) {
   <link rel="stylesheet" href="/app.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <meta name="theme-color" content="${colors.primary.DEFAULT}">
+  <meta name="theme-color" content="${colors.primary.hover}">
   <script src="/register-sw.js" defer></script>
 </head>
 <body>
   <a href="#contenu" class="skip-link">Aller au contenu</a>
-  <header class="site-header">
-    <p class="site-header__name ${width}">Panier Solidaire 91</p>
-  </header>
-  <main id="contenu" class="mx-auto ${width} px-4 py-6">
-${content}
-  </main>
+${body}
 </body>
 </html>`;
+}
+
+// Gabarit commun. `title` et `heading` sont du texte, `content` du HTML déjà échappé.
+// `heading` : titre affiché, s'il diffère du titre de l'onglet.
+// `overlap` : le premier bloc remonte sur le bandeau. `photo` : image de fond du bandeau.
+// `wide` élargit la colonne, pour les tableaux de la Coordination sur ordinateur.
+export function page({ title, heading = title, content, overlap = false, photo = '', wide = false }) {
+  const width = wide ? 'max-w-6xl' : 'max-w-2xl';
+  const background = photo
+    ? `<img src="${photo}" alt="" width="900" height="675" class="page-head__photo"><div class="page-head__veil"></div>`
+    : '';
+  return htmlDocument({
+    title,
+    body: `
+  <header class="site-header">
+    <div class="mx-auto ${width} px-5">${BRAND}</div>
+  </header>
+  <main id="contenu">
+    <div class="page-head${overlap ? ' page-head--overlap' : ''}">
+      ${background}
+      <div class="relative mx-auto ${width} px-5"><h1 class="page-title">${escapeHtml(heading)}</h1></div>
+    </div>
+    <div class="page-body ${width}">
+${content}
+    </div>
+  </main>`,
+  });
 }

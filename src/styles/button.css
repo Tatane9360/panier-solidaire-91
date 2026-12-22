@@ -1,16 +1,19 @@
-/* Boutons : une seule hauteur tactile (44 px minimum), un seul accent. */
+/* Boutons en pilule : une seule hauteur tactile (52 px). */
 @layer components {
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 py-2.5 text-center font-semibold
-      transition-colors active:translate-y-px;
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center font-bold
+      transition duration-200 active:scale-[0.97] motion-reduce:transition-none;
   }
   .btn-primary {
-    @apply bg-primary text-white hover:bg-primary-hover;
+    @apply bg-primary text-surface hover:bg-primary-hover;
   }
   .btn-secondary {
-    @apply border border-line bg-surface text-ink hover:bg-canvas;
+    @apply border-2 border-primary bg-surface text-primary-hover hover:bg-primary-soft;
   }
   .btn-danger {
     @apply border-2 border-danger-line bg-surface text-danger hover:bg-danger-soft;
+  }
+  .btn-highlight {
+    @apply bg-highlight text-ink hover:bg-highlight-hover;
   }
 }

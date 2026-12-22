@@ -1,12 +1,22 @@
 // Service worker : notifications push, ressources statiques et page hors ligne.
 // Seuls ces fichiers sont mis en cache : jamais une page de données (lots, réservations, attestations).
 
-// À renommer (static-v2…) quand un fichier de STATIC_FILES change, pour que la copie hors ligne soit renouvelée.
-const CACHE_NAME = 'static-v1';
-const STATIC_FILES = ['/offline.html', '/app.css', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+// À renommer (static-v3…) quand un fichier de STATIC_FILES change, pour que la copie hors ligne soit renouvelée.
+const CACHE_NAME = 'static-v2';
+const STATIC_FILES = [
+  '/offline.html', '/app.css', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+  '/fonts/bricolage-grotesque.woff2', '/fonts/figtree.woff2', '/images/basket.webp'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_FILES)));
+});
+
+// Supprime les copies des versions précédentes : caches.match lirait sinon la plus ancienne.
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((names) => Promise.all(
+    names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)),
+  )));
 });
 
 // Réseau d'abord. Sans réseau : une page affiche la page hors ligne, un fichier statique vient du cache.

@@ -1,0 +1,8 @@
+Photos CC0 (domaine public), trouvées via Openverse :
+- basket.webp : https://www.rawpixel.com/image/5904275/photo-image-public-domain-leaf-plant
+- pastries.webp : Reyes Martínez, https://wordpress.org/photos/photo/210622cf27/
+- apples.webp : https://www.rawpixel.com/image/5927233/free-apple-image-public-domain-fruit-cc0-photo
+- tomatoes.webp : The World is a Stage, https://stocksnap.io/photo/tomato-fresh-G88ECALHBL
+
+Icônes (check-circle.svg et src/shared/icons.js) : Phosphor Icons, licence MIT, https://phosphoricons.com
+Polices (public/fonts/) : Bricolage Grotesque et Figtree, licence SIL OFL 1.1, textes joints.

@@ -44,11 +44,19 @@ const TEXT = [
   ['erreur', colors.danger.DEFAULT, colors.danger.soft],
   ['erreur', colors.danger.DEFAULT, colors.surface],
   ['notifications', colors.ink, colors.primary.soft],
+  ['en-tête de page', colors.surface, colors.primary.hover],
+  ['mise en avant', colors.ink, colors.highlight.DEFAULT],
+  ['mise en avant survolée', colors.ink, colors.highlight.hover],
+  ['lot ambiant', colors.ink, colors.cold.ambient],
+  ['lot frais', colors.ink, colors.cold.chilled],
+  ['lot surgelé', colors.ink, colors.cold.frozen],
 ];
 const COMPONENTS = [
   ['bordure de champ', colors.line.DEFAULT, colors.surface],
   ['focus', colors.focus, colors.canvas],
   ['focus', colors.focus, colors.surface],
+  ['liseré de focus sur fond vert', colors.surface, colors.primary.hover],
+  ['liseré de focus sur bouton', colors.surface, colors.primary.DEFAULT],
   ['bordure de champ en erreur', colors.danger.line, colors.surface],
 ];
 

@@ -139,7 +139,7 @@ export function reserveBatchRoutes({ db, notifications, clock }) {
       `SELECT batch.id, batch.nature, batch.quantity, batch.quantity_unit, batch.weight_kg,
               to_char(batch.pickup_start AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD"T"HH24:MI') AS pickup_start,
               to_char(batch.pickup_end AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD"T"HH24:MI') AS pickup_end,
-              reservation.reserved_by_name, store.organization_name, store.address,
+              batch.cold_requirement, reservation.reserved_by_name, store.organization_name, store.address,
               batch.status = 'RESERVED' AND batch.pickup_end > $2 AS cancellable
        FROM reservation
        JOIN batch ON batch.id = reservation.batch_id

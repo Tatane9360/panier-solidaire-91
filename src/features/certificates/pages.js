@@ -28,8 +28,8 @@ export function certificateFormPage({ session, stores, values, errors }) {
     .join('');
   return page({
     title: Object.keys(errors).length > 0 ? 'Erreur – Attestation de don' : 'Attestation de don',
+    heading: 'Produire une attestation de don',
     content: `
-    <h1 class="page-title mb-6">Produire une attestation de don</h1>
     ${errorSummary(errors)}
     <form method="post" action="/certificates" class="space-y-4">
       ${csrfField(session)}
@@ -58,8 +58,8 @@ export function overlapWarningPage({ session, values, numbers, batches }) {
     .join('');
   return page({
     title: 'Attention – Attestation de don',
+    heading: 'Cette période a déjà été attestée',
     content: `
-    <h1 class="page-title mb-6">Cette période a déjà été attestée</h1>
     <div role="alert" class="notice notice-warning mb-4">
       <p class="mb-2 font-semibold">Cette période chevauche l’attestation émise ${escapeHtml(numbers.join(', '))} pour ce commerce.</p>
       ${batches.length > 0
@@ -92,9 +92,9 @@ export function certificatePage({ certificate, batches, issuer, backLink }) {
   const issuerLines = [issuer.address, issuer.registration].filter(Boolean).map((line) => `<br>${escapeHtml(line)}`).join('');
   return page({
     title: `Attestation de don ${certificate.number}`,
+    heading: 'Attestation de don',
     wide: true,
     content: `
-    <h1 class="page-title mb-1">Attestation de don</h1>
     <p class="mb-6 text-lg">N° ${escapeHtml(certificate.number)}</p>
     ${certificate.status === 'REPLACED' ? `<p role="note" class="notice notice-warning mb-6">Attestation remplacée${certificate.replaced_by ? ` par <a href="/certificates/${certificate.replaced_by}" class="link">l’attestation ${escapeHtml(certificate.replaced_by_number)}</a>` : ''}.</p>` : ''}
     <div class="mb-6 grid gap-6 sm:grid-cols-2">
@@ -102,12 +102,14 @@ export function certificatePage({ certificate, batches, issuer, backLink }) {
       <section><h2 class="font-bold">Donateur</h2><p>${escapeHtml(certificate.store_name)}<br>${escapeHtml(certificate.store_address)}</p></section>
     </div>
     <p class="mb-4">Dons collectés du ${escapeHtml(formatLocal(certificate.period_start))} au ${escapeHtml(formatLocal(certificate.period_end))} (bornes incluses).</p>
-    <table class="data-table mb-6">
+    <div class="table-scroll mb-6" role="region" aria-label="Lots collectés" tabindex="0">
+    <table class="data-table">
       <caption class="sr-only">Lots collectés</caption>
       <thead><tr><th scope="col">Nature</th><th scope="col">Quantité</th><th scope="col">Collecté le</th><th scope="col" class="text-right">Poids</th><th scope="col" class="text-right">Valeur</th></tr></thead>
       <tbody>${rows}
       </tbody>
     </table>
+    </div>
     <dl class="mb-6 grid max-w-sm grid-cols-2 gap-1 font-semibold">
       <dt>Poids total</dt><dd class="text-right">${kg(certificate.total_weight_kg)}</dd>
       <dt>Valeur totale</dt><dd class="text-right">${euro(certificate.total_value_eur)}</dd>
@@ -130,14 +132,15 @@ export function certificatesListPage({ certificates }) {
   return page({
     title: 'Mes attestations de don',
     content: `
-    <h1 class="page-title mb-6">Mes attestations de don</h1>
     ${certificates.length === 0 ? '<p class="mb-6">Aucune attestation n’a encore été émise pour votre commerce.</p>' : `
-    <table class="data-table mb-6">
+    <div class="table-scroll mb-6" role="region" aria-label="Attestations émises" tabindex="0">
+    <table class="data-table">
       <caption class="sr-only">Attestations émises</caption>
       <thead><tr><th scope="col">Numéro</th><th scope="col">Période</th><th scope="col">Émise le</th></tr></thead>
       <tbody>${rows}
       </tbody>
-    </table>`}
+    </table>
+    </div>`}
     <p><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
