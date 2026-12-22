@@ -45,7 +45,7 @@
 
 **`batch_report`** (signalements) : `id`, `batch_id`*, `reported_by`*, `reported_at`*, `reason`*.
 
-**`donation_certificate`** (attestation) : `id`, `number`* unique (format `PS91-AAAA-NNNN`, séquence annuelle), `store_id`*, `issued_by`*, `period_start`*, `period_end`*, `total_weight_kg`*, `total_value_eur`*, `issued_at`*, `status`* ∈ `ISSUED`, `REPLACED` ; `replaced_by` FK nullable (auto-référence).
+**`donation_certificate`** (attestation) : `id`, `number`* unique (format `PS91-AAAA-NNNN`, séquence annuelle), `store_id`*, `store_name`* et `store_address`* **figés à l'émission** (le compte peut être anonymisé ensuite), `issued_by`*, `period_start`*, `period_end`*, `total_weight_kg`*, `total_value_eur`*, `issued_at`*, `status`* ∈ `ISSUED`, `REPLACED` ; `replaced_by` FK nullable (auto-référence).
 
 **`certificate_batch`** : PK (`certificate_id`, `batch_id`), `nature`*, `quantity`*, `quantity_unit`*, `weight_kg`*, `value_eur`* **figés à l'émission** : la page d'une attestation ne relit jamais le lot (sauf `collected_at`, qui ne se corrige pas).
 
@@ -64,7 +64,7 @@
 
 ## Anonymisation
 
-Script `scripts/anonymize.js` (`pnpm run anonymize <id>`), documenté dans le README, en une transaction : `email` = `anonyme-<id>@invalide`, `organization_name` = « Compte anonymisé », `address` = « Adresse supprimée », `password_hash` vidé, `status` = `ANONYMIZED`, appareils abonnés (`push_subscription`) supprimés. Lots, réservations et attestations restent rattachés ; les prénoms des bénévoles (`reserved_by_name`, `collected_by_name`) sont conservés (décision du 14/12/2026). Le compte Coordination de démo est celui de `install:db` (même date).
+Script `scripts/anonymize.js` (`pnpm run anonymize <id>`), documenté dans le README, en une transaction : `email` = `anonyme-<id>@invalide`, `organization_name` = « Compte anonymisé », `address` = « Adresse supprimée », `password_hash` vidé, `status` = `ANONYMIZED`, appareils abonnés (`push_subscription`) supprimés. Lots, réservations et attestations restent rattachés ; les attestations déjà émises gardent le nom et l'adresse du commerce (`store_name`, `store_address`, décision du 22/12/2026, ticket #53) ; les prénoms des bénévoles (`reserved_by_name`, `collected_by_name`) sont conservés (décision du 14/12/2026). Le compte Coordination de démo est celui de `install:db` (même date).
 
 ## Installation
 

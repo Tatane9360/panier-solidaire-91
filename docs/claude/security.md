@@ -40,7 +40,7 @@
 - Notifications push : elles transitent par le service de push du navigateur (Google, Apple, Mozilla, Microsoft), hors de cet hébergement. Leur contenu est chiffré pour l'appareil (RFC 8291) : ces services voient passer un message illisible et l'adresse de l'appareil, pas son contenu. Aucune notification n'est envoyée sans l'autorisation donnée par l'utilisateur dans son navigateur. Pas de publicité : uniquement des alertes de service ([ADR 0003](../adr/0003-push-notifications-instead-of-email.md)).
 - Droits d'accès et de suppression traités **manuellement** par la Coordination, sur demande par e-mail (aucune fonctionnalité dans l'application) :
   - accès : requêtes SQL documentées dans le README (compte, lots, réservations, appareils abonnés) ;
-  - suppression : script d'anonymisation documenté dans le README (voir [data-model.md](data-model.md#anonymisation)).
+  - suppression : script d'anonymisation documenté dans le README (voir [data-model.md](data-model.md#anonymisation)). Le nom et l'adresse d'un commerce restent sur ses attestations déjà émises, conservées comme justificatifs du don (RGPD, article 17.3.b : obligation légale ; hypothèse et durée de conservation à valider avec la cliente).
 
 ## Traçabilité
 

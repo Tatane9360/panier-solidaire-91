@@ -118,8 +118,8 @@ export function certificatesRoutes({ db, clock, config }) {
               to_char(donation_certificate.period_start, 'YYYY-MM-DD') AS period_start,
               to_char(donation_certificate.period_end, 'YYYY-MM-DD') AS period_end,
               ${parisLocal('donation_certificate.issued_at')} AS issued_at,
-              store.organization_name AS store_name, store.address AS store_address
-       FROM donation_certificate JOIN account store ON store.id = donation_certificate.store_id
+              donation_certificate.store_name, donation_certificate.store_address
+       FROM donation_certificate
        LEFT JOIN donation_certificate replacement ON replacement.id = donation_certificate.replaced_by
        WHERE donation_certificate.id = $1 ${isStore ? 'AND donation_certificate.store_id = $2' : ''}`,
       isStore ? [req.params.id, account.id] : [req.params.id],

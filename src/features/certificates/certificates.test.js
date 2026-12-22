@@ -1,6 +1,7 @@
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupTestApp } from '../../shared/testing.js';
+import { anonymize } from '../../../scripts/anonymize.js';
 
 let env;
 before(async () => {
@@ -115,6 +116,20 @@ test('nature, quantity, weight and value are frozen: correcting the batch later 
   assert.deepEqual([Number(line.weight_kg), Number(line.value_eur)], [12.5, 30]);
   assert.match(before, /Pain/);
   assert.doesNotMatch(before, /Autre chose|palettes/);
+});
+
+test('store name and address are frozen: anonymizing the store later does not change the certificate', async () => {
+  const store = await env.createAccount({ role: 'STORE', organization_name: 'Primeur du Marché', address: '5 rue du Four, 91000 Évry' });
+  await collectedBatch(store.id);
+  const { client } = await coordinatorClient();
+  const { location } = await issue(client, store);
+
+  await anonymize(env.db, store.id);
+
+  const { body } = await client.get(location);
+  assert.match(body, /Primeur du Marché/);
+  assert.match(body, /5 rue du Four, 91000 Évry/);
+  assert.doesNotMatch(body, /Compte anonymisé|Adresse supprimée/);
 });
 
 test('an overlapping ISSUED certificate gives a warning listing the batches of the period already certified, then can be confirmed', async () => {

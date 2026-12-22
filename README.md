@@ -240,6 +240,8 @@ Le compte n'est pas supprimé, car ses lots, réservations et attestations de do
 - mot de passe haché effacé et statut `ANONYMIZED` : le compte ne peut plus se connecter, et une session déjà ouverte perd aussitôt l'accès ;
 - appareils abonnés aux notifications supprimés.
 
+Les attestations de don déjà émises gardent le nom et l'adresse du commerce : ce sont des justificatifs du don, elles ne changent jamais après leur émission.
+
 ```sh
 psql "$DATABASE_URL" -c "SELECT id FROM account WHERE email = 'adresse-du-compte@example.org'"
 pnpm run anonymize <id>

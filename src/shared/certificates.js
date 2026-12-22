@@ -24,8 +24,10 @@ export async function selectCollectedBatches(client, { storeId, periodStart, per
 }
 
 // Émet une attestation et renvoie { id, number }, ou null s'il n'y a aucun lot à attester.
-// Nature, quantité, poids et valeur sont copiés dans certificate_batch : ils ne changent plus ensuite.
-export async function issueCertificate(client, { storeId, periodStart, periodEnd, issuedBy, now }) {
+// `replaced` : attestation remplacée, dont on reprend le nom et l'adresse (le compte a pu être anonymisé depuis).
+// Nature, quantité, poids et valeur sont copiés dans certificate_batch, le nom et l'adresse du commerce
+// dans donation_certificate : ils ne changent plus ensuite.
+export async function issueCertificate(client, { storeId, periodStart, periodEnd, issuedBy, now, replaced }) {
   await client.query('SELECT pg_advisory_xact_lock($1)', [ISSUE_LOCK_KEY]);
   const batches = await selectCollectedBatches(client, { storeId, periodStart, periodEnd });
   if (batches.length === 0) return null;
@@ -44,12 +46,17 @@ export async function issueCertificate(client, { storeId, periodStart, periodEnd
     `SELECT sum(batch.weight_kg) AS weight_kg, sum(batch.value_eur) AS value_eur FROM batch WHERE ${PERIOD_WHERE}`,
     [storeId, periodStart, periodEnd],
   );
+  const { rows: [account] } = await client.query(
+    'SELECT organization_name AS store_name, address AS store_address FROM account WHERE id = $1', [storeId],
+  );
+  const store = replaced ?? account;
   const { rows: [{ id }] } = await client.query(
-    `INSERT INTO donation_certificate (number, store_id, issued_by, period_start, period_end,
+    `INSERT INTO donation_certificate (number, store_id, store_name, store_address, issued_by, period_start, period_end,
                                        total_weight_kg, total_value_eur, issued_at, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ISSUED')
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'ISSUED')
      RETURNING id`,
-    [number, storeId, issuedBy, periodStart, periodEnd, totals.weight_kg, totals.value_eur, now],
+    [number, storeId, store.store_name, store.store_address, issuedBy, periodStart, periodEnd,
+      totals.weight_kg, totals.value_eur, now],
   );
   for (const batch of batches) {
     await client.query(
@@ -76,7 +83,7 @@ const signature = (rows) => rows.map((row) => `${row.batch_id ?? row.id}:${Numbe
 // Attestations ISSUED du commerce dont le contenu figé ne correspond plus aux lots collectés de leur période.
 async function findStaleCertificates(client, storeId) {
   const { rows: issued } = await client.query(
-    `SELECT id, number, to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end
+    `SELECT id, number, store_name, store_address, to_char(period_start, 'YYYY-MM-DD') AS period_start, to_char(period_end, 'YYYY-MM-DD') AS period_end
      FROM donation_certificate WHERE store_id = $1 AND status = 'ISSUED' ORDER BY id`,
     [storeId],
   );
@@ -104,7 +111,7 @@ export async function replaceStaleCertificates(client, { storeId, confirmed, iss
   if (!confirmed) throw new ReplacementNeeded(stale);
   for (const old of stale) {
     const replacement = await issueCertificate(client, {
-      storeId, periodStart: old.period_start, periodEnd: old.period_end, issuedBy, now,
+      storeId, periodStart: old.period_start, periodEnd: old.period_end, issuedBy, now, replaced: old,
     });
     await client.query(
       "UPDATE donation_certificate SET status = 'REPLACED', replaced_by = $2 WHERE id = $1",

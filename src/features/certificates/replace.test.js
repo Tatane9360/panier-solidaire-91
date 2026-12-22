@@ -1,6 +1,7 @@
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupTestApp } from '../../shared/testing.js';
+import { anonymize } from '../../../scripts/anonymize.js';
 
 let env;
 before(async () => {
@@ -108,6 +109,21 @@ test('cancelling the last batch of a certificate marks it REPLACED without an em
   assert.equal(rows.length, 1);
   assert.equal(rows[0].status, 'REPLACED');
   assert.equal(rows[0].replaced_by, null);
+});
+
+test('replacing a certificate of an anonymized store keeps the store name and address of the old one', async () => {
+  const { store, client } = await setup();
+  await collectedBatch(store.id);
+  const cancelled = await collectedBatch(store.id);
+  await issue(client, store);
+  await anonymize(env.db, store.id);
+
+  assert.equal((await cancel(client, cancelled, { confirm: 1 })).status, 303);
+  const [, replacement] = await certificates();
+  const { body } = await client.get(`/certificates/${replacement.id}`);
+  assert.ok(body.includes(store.organization_name));
+  assert.ok(body.includes(store.address));
+  assert.doesNotMatch(body, /Compte anonymisé|Adresse supprimée/);
 });
 
 test('operations that do not change a certificate never warn', async () => {
