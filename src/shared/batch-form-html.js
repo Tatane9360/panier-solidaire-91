@@ -15,6 +15,7 @@ export const LABELS = {
   pickup_start: 'Début du créneau de retrait',
   pickup_end: 'Fin du créneau de retrait',
   cold_requirement: 'Contrainte de froid',
+  reason: 'Motif',
 };
 
 // Chaque erreur est reliée à son champ (aria-describedby) et annoncée dans le résumé (role="alert").
@@ -76,6 +77,11 @@ export function errorSummary(errors, title) {
     </div>`;
 }
 
+// Seuls champs corrigeables d'un lot collecté.
+export function weightAndValueFields({ values, errors }) {
+  return ['weight_kg', 'value_eur'].map((name) => inputField({ name, values, errors, inputmode: 'decimal' })).join('');
+}
+
 export function batchFields({ values, errors }) {
   const field = (name, options) => inputField({ name, values, errors, ...options });
   // La nature, puis deux colonnes dès que l'écran le permet ; l'ordre des champs reste celui de la lecture.
@@ -83,8 +89,7 @@ export function batchFields({ values, errors }) {
       <div class="grid gap-4 sm:grid-cols-2">
       ${field('quantity', { inputmode: 'numeric', hint: 'Par exemple : 12.' })}
       ${field('quantity_unit', { hint: 'Par exemple : cagettes, portions, palette.' })}
-      ${field('weight_kg', { inputmode: 'decimal' })}
-      ${field('value_eur', { inputmode: 'decimal' })}
+      ${weightAndValueFields({ values, errors })}
       ${field('expiry_date', { type: 'date' })}
       ${radioField({ name: 'date_type', options: DATE_TYPE_LABELS, values, errors })}
       ${field('pickup_start', { type: 'datetime-local' })}

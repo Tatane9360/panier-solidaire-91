@@ -41,7 +41,7 @@
 - **Index unique partiel sur `batch_id` là où `cancelled_at` est NULL** : une seule réservation active par lot, garantie par la base.
 - Une réservation annulée est conservée (pas de DELETE).
 
-**`batch_history`** (corrections et annulations par la Coordination) : `id`, `batch_id`*, `changed_by`*, `changed_at`*, `field`*, `old_value`, `new_value`, `reason`. `reason` est nullable en base mais **obligatoire côté application** pour une annulation ou une collecte tardive.
+**`batch_history`** (corrections et annulations par la Coordination) : `id`, `batch_id`*, `changed_by`*, `changed_at`*, `field`*, `old_value`, `new_value`, `reason`. `reason` est nullable en base mais **obligatoire côté application** pour une annulation, une collecte tardive ou la correction d'un lot collecté.
 
 **`batch_report`** (signalements) : `id`, `batch_id`*, `reported_by`*, `reported_at`*, `reason`*.
 

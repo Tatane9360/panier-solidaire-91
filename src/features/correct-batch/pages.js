@@ -1,18 +1,20 @@
-import { batchFields, errorSummary } from '../../shared/batch-form-html.js';
+import { batchFields, errorSummary, weightAndValueFields } from '../../shared/batch-form-html.js';
 import { page, escapeHtml, csrfField, STATUS_LABELS } from '../../shared/html.js';
 
-// Un seul écran : correction des champs (DECLARED, RESERVED) et annulation (DECLARED, RESERVED, COLLECTED).
+// Un seul écran : correction (DECLARED, RESERVED ; poids et valeur seulement si COLLECTED) et annulation (DECLARED, RESERVED, COLLECTED).
 export function editBatchPage({ session, batch, values, errors, correctable, cancellable, cancelError }) {
   const summary = errorSummary(errors, 'La correction n’a pas pu être enregistrée :');
+  const collected = batch.status === 'COLLECTED';
   const correction = correctable
     ? `
     <form method="post" action="/monitoring/batches/${batch.id}/edit" class="mb-8 space-y-4">
-      <h2 class="section-title">Corriger les champs</h2>
+      <h2 class="section-title">${collected ? 'Corriger le poids ou la valeur' : 'Corriger les champs'}</h2>
       ${csrfField(session)}
-      ${batchFields({ values, errors })}
+      ${collected ? weightAndValueFields({ values, errors }) : batchFields({ values, errors })}
       <div>
-        <label for="reason" class="label">Motif (facultatif)</label>
-        <input id="reason" name="reason" type="text" value="${escapeHtml(values.reason ?? '')}" class="field mt-1 w-full">
+        <label for="reason" class="label">Motif (${collected ? 'obligatoire' : 'facultatif'})</label>
+        <input id="reason" name="reason" type="text"${collected ? ' required' : ''} value="${escapeHtml(values.reason ?? '')}"${errors.reason ? ' aria-invalid="true" aria-describedby="erreur-reason"' : ''} class="field mt-1 w-full">
+        ${errors.reason ? `<p id="erreur-reason" class="error-text mt-1">${escapeHtml(errors.reason)}</p>` : ''}
       </div>
       <button type="submit" class="btn btn-primary w-full">Enregistrer la correction</button>
     </form>`

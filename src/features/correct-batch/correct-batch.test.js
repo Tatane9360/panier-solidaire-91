@@ -71,7 +71,35 @@ test('correction applies the same checks as the declaration', async () => {
   assert.deepEqual(await history(batchId), []);
 });
 
-test('a batch that is not DECLARED or RESERVED cannot be corrected', async () => {
+test('correcting a COLLECTED batch changes its weight and value only, with a mandatory reason', async () => {
+  const store = await env.createAccount({ role: 'STORE' });
+  const batchId = await env.insertBatch(store.id, { status: 'COLLECTED', collected_at: '2026-11-01T12:00:00Z' });
+  const { client, coordinator } = await coordinatorClient();
+  const edit = (form) => client.post(`/monitoring/batches/${batchId}/edit`, form);
+
+  const { body } = await client.get(`/monitoring/batches/${batchId}/edit`);
+  assert.match(body, /name="weight_kg"/);
+  assert.match(body, /name="value_eur"/);
+  assert.doesNotMatch(body, /name="(nature|pickup_start|cold_requirement)"/);
+
+  const withoutReason = await edit({ weight_kg: '15,5', value_eur: '42' });
+  assert.equal(withoutReason.status, 400);
+  assert.match(withoutReason.body, /Le motif est obligatoire/);
+  assert.match(withoutReason.body, /value="15,5"/);
+  assert.equal((await edit({ weight_kg: '0', value_eur: '42', reason: 'Erreur de pesée' })).status, 400);
+  assert.equal((await edit({ weight_kg: '15', value_eur: 'abc', reason: 'Erreur de pesée' })).status, 400);
+  assert.deepEqual(await history(batchId), []);
+
+  assert.equal((await edit({ weight_kg: '15,5', value_eur: '42', reason: 'Erreur de pesée' })).status, 303);
+  const { rows: [batch] } = await env.db.query('SELECT nature, weight_kg, value_eur, status FROM batch WHERE id = $1', [batchId]);
+  assert.deepEqual([batch.nature, Number(batch.weight_kg), Number(batch.value_eur), batch.status], ['Fruits et légumes', 15.5, 42, 'COLLECTED']);
+  assert.deepEqual(await history(batchId), [
+    { field: 'value_eur', old_value: '30', new_value: '42', reason: 'Erreur de pesée', changed_by: coordinator.id },
+    { field: 'weight_kg', old_value: '12.5', new_value: '15.5', reason: 'Erreur de pesée', changed_by: coordinator.id },
+  ]);
+});
+
+test('an EXPIRED or CANCELLED batch cannot be corrected, nor the other fields of a COLLECTED one', async () => {
   const store = await env.createAccount({ role: 'STORE' });
   const { client } = await coordinatorClient();
   for (const status of ['COLLECTED', 'EXPIRED', 'CANCELLED']) {
