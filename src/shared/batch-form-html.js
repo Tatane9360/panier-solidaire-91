@@ -78,8 +78,10 @@ export function errorSummary(errors, title) {
 
 export function batchFields({ values, errors }) {
   const field = (name, options) => inputField({ name, values, errors, ...options });
+  // La nature, puis deux colonnes dès que l'écran le permet ; l'ordre des champs reste celui de la lecture.
   return `${field('nature', { hint: 'Par exemple : fruits et légumes, pain, plats cuisinés.' })}
-      ${field('quantity', { inputmode: 'numeric' })}
+      <div class="grid gap-4 sm:grid-cols-2">
+      ${field('quantity', { inputmode: 'numeric', hint: 'Par exemple : 12.' })}
       ${field('quantity_unit', { hint: 'Par exemple : cagettes, portions, palette.' })}
       ${field('weight_kg', { inputmode: 'decimal' })}
       ${field('value_eur', { inputmode: 'decimal' })}
@@ -87,5 +89,6 @@ export function batchFields({ values, errors }) {
       ${radioField({ name: 'date_type', options: DATE_TYPE_LABELS, values, errors })}
       ${field('pickup_start', { type: 'datetime-local' })}
       ${field('pickup_end', { type: 'datetime-local' })}
-      ${radioField({ name: 'cold_requirement', options: COLD_LABELS, values, errors })}`;
+      ${radioField({ name: 'cold_requirement', options: COLD_LABELS, values, errors })}
+      </div>`;
 }

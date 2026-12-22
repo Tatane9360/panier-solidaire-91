@@ -38,7 +38,7 @@
 
   /* Filtre des lots : deux liens côte à côte, le choix en cours rempli. */
   .batch-filter {
-    @apply grid grid-cols-2 rounded-full bg-surface p-1.5 shadow-card;
+    @apply grid max-w-md grid-cols-2 rounded-full bg-surface p-1.5 shadow-card;
   }
   .batch-filter a {
     @apply flex min-h-[46px] items-center justify-center rounded-full font-semibold;

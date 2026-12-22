@@ -45,6 +45,11 @@
     @apply font-title text-xl font-bold leading-tight text-ink;
   }
 
+  /* Liste de cartes : 1 colonne sur téléphone, 2 sur tablette, 3 sur ordinateur. */
+  .card-grid {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-3;
+  }
+
   .card {
     @apply overflow-hidden rounded-card bg-surface p-5 shadow-card;
   }

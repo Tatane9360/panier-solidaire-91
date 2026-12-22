@@ -1,10 +1,14 @@
 /* Accueils : grande carte photo, tuiles et encadré des notifications. */
 @layer components {
+  /* Ordinateur : la grande carte à gauche, les tuiles puis les notifications à droite. */
+  .home {
+    @apply grid gap-3.5 lg:grid-cols-2;
+  }
   .hero-card {
-    @apply block overflow-hidden rounded-card bg-primary text-surface shadow-card;
+    @apply flex flex-col overflow-hidden rounded-card bg-primary text-surface shadow-card lg:row-span-2;
   }
   .hero-card__photo {
-    @apply h-48 w-full object-cover;
+    @apply h-48 w-full object-cover lg:h-64 lg:grow;
   }
   .hero-card__title {
     @apply mb-3 block font-title text-2xl font-bold leading-tight;
@@ -12,6 +16,9 @@
 
   .tiles {
     @apply grid grid-cols-2 gap-3.5;
+  }
+  .tiles--row {
+    @apply lg:col-span-2 lg:grid-cols-4;
   }
   .tile {
     @apply flex min-h-[152px] flex-col justify-between overflow-hidden rounded-card bg-surface font-title text-lg font-bold leading-tight text-ink shadow-card;

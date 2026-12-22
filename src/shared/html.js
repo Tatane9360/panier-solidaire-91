@@ -69,7 +69,7 @@ ${body}
 // Gabarit commun. `title` et `heading` sont du texte, `content` du HTML déjà échappé.
 // `heading` : titre affiché, s'il diffère du titre de l'onglet.
 // `overlap` : le premier bloc remonte sur le bandeau. `photo` : image de fond du bandeau.
-// `wide` élargit la colonne, pour les tableaux de la Coordination sur ordinateur.
+// `wide` élargit la page sur ordinateur, pour les tableaux et les cartes en plusieurs colonnes.
 export function page({ title, heading = title, content, overlap = false, photo = '', wide = false }) {
   const width = wide ? 'max-w-6xl' : 'max-w-2xl';
   const background = photo

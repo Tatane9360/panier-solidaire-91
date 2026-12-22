@@ -64,11 +64,12 @@ export function availableBatchesPage({ session, batches, coldCapacity, filtered,
     heading: 'Lots disponibles',
     overlap: true,
     photo: '/images/tomatoes.webp',
+    wide: true,
     content: `
     ${filter}
     ${notice}
     <p class="mb-4">${filterNotice}</p>
-    ${batches.length === 0 ? '<p class="card">Aucun lot disponible pour l’instant.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    ${batches.length === 0 ? '<p class="card">Aucun lot disponible pour l’instant.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
@@ -164,9 +165,10 @@ export function reservationsPage({ session, batches, cancelled = false, collecte
   return page({
     title: nameError ? 'Erreur – Mes réservations' : 'Mes réservations',
     heading: 'Mes réservations',
+    wide: true,
     content: `
     ${notice}
-    ${batches.length === 0 ? '<p class="card">Aucune réservation en cours.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    ${batches.length === 0 ? '<p class="card">Aucune réservation en cours.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/available-batches" class="link">Voir les lots disponibles</a></p>
     <p class="mt-2"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });

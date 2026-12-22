@@ -99,7 +99,7 @@ const HOME_BLOCKS = {
       ${iconTile({ href: '/cold-capacity', icon: ICONS.chilled, label: 'Capacité de froid', highlight: true })}
     </div>`,
   COORDINATOR: `
-    <div class="tiles">
+    <div class="tiles tiles--row">
       ${iconTile({ href: '/monitoring/batches', icon: ICONS.list, label: 'Suivi des lots', highlight: true })}
       ${iconTile({ href: '/certificates/new', icon: ICONS.certificate, label: 'Produire une attestation de don' })}
       ${iconTile({ href: '/monitoring/indicators', icon: ICONS.chart, label: 'Indicateurs trimestriels' })}
@@ -113,8 +113,9 @@ export function homePage({ session, vapidPublicKey }) {
     title: 'Accueil',
     heading: `Bonjour, ${name}`,
     overlap: true,
+    wide: true,
     content: `
-    <div class="space-y-3.5">
+    <div class="home">
     ${HOME_BLOCKS[role]}
     ${role === 'COORDINATOR' ? '' : notificationsBox(role, vapidPublicKey)}
     </div>
@@ -212,8 +213,9 @@ export function registrationsPage({ session, accounts }) {
     .join('');
   return page({
     title: 'Inscriptions en attente',
+    wide: true,
     content: `
-    ${accounts.length === 0 ? '<p class="card">Aucune inscription en attente.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    ${accounts.length === 0 ? '<p class="card">Aucune inscription en attente.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }

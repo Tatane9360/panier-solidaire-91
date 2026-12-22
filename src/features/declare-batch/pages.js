@@ -80,10 +80,11 @@ export function myBatchesPage({ session, batches, declared, duplicate }) {
     .join('');
   return page({
     title: 'Mes lots',
+    wide: true,
     content: `
     ${notice}
-    <p class="mb-6"><a href="/batches/new" class="btn btn-primary w-full">Déclarer un lot</a></p>
-    ${batches.length === 0 ? '<p class="card">Aucun lot déclaré pour l’instant.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    <p class="mb-6"><a href="/batches/new" class="btn btn-primary w-full sm:w-auto">Déclarer un lot</a></p>
+    ${batches.length === 0 ? '<p class="card">Aucun lot déclaré pour l’instant.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
