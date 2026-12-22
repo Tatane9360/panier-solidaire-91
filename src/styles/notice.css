@@ -1,18 +1,19 @@
 /* Encadrés de message. Le texte porte le sens ; la couleur ne fait que le souligner (RGAA). */
 @layer components {
   .notice {
-    @apply rounded-r-lg border-l-4 p-3;
+    @apply rounded-field border-l-4 p-4;
   }
   .notice-success {
-    @apply border-success-line bg-success-soft text-success;
+    @apply flex items-center gap-3 border-success-line bg-success-soft font-semibold text-success;
+  }
+  .notice-success::before {
+    content: url('/images/check-circle.svg');
+    @apply h-8 w-8 shrink-0;
   }
   .notice-warning {
     @apply border-warning-line bg-warning-soft text-warning;
   }
   .notice-error {
     @apply border-danger-line bg-danger-soft text-danger;
-  }
-  .notice-info {
-    @apply border-primary bg-primary-soft text-ink;
   }
 }

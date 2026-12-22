@@ -18,8 +18,8 @@ export function latePickupPage({ session, batch, values, errors }) {
       </div>`;
   return page({
     title: summary ? 'Erreur – Collecte tardive' : 'Collecte tardive',
+    heading: 'Enregistrer une collecte tardive',
     content: `
-    <h1 class="page-title mb-2">Enregistrer une collecte tardive</h1>
     <p class="mb-2">Lot « ${escapeHtml(batch.nature)} » de ${escapeHtml(batch.store_name)}, réservé par ${escapeHtml(batch.association_name)}.</p>
     <p class="mb-6">Créneau du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end_local))}.</p>
     ${summary}

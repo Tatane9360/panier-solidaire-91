@@ -1,0 +1,49 @@
+/* Carte d'un lot : en-tête à la couleur du niveau de froid, puis liste des informations. */
+@layer components {
+  .batch-head {
+    @apply -mx-5 -mt-5 mb-4 flex items-center gap-3.5 px-5 py-4;
+  }
+  .batch-head--ambient {
+    @apply bg-cold-ambient;
+  }
+  .batch-head--chilled {
+    @apply bg-cold-chilled;
+  }
+  .batch-head--frozen {
+    @apply bg-cold-frozen;
+  }
+  .batch-head__icon {
+    @apply grid h-14 w-14 shrink-0 place-items-center rounded-full bg-surface/70;
+  }
+  .batch-head__icon .icon {
+    @apply h-8 w-8;
+  }
+
+  .details {
+    @apply grid grid-cols-2 gap-x-4 gap-y-3;
+  }
+  .details dt {
+    @apply text-sm text-muted;
+  }
+  .details dd {
+    @apply font-semibold;
+  }
+  /* Information avec icône : sur toute la largeur, l'icône dans la marge de gauche. */
+  .details__wide {
+    @apply relative col-span-2 pl-9;
+  }
+  .details__wide .icon {
+    @apply absolute left-0 top-0.5 text-primary;
+  }
+
+  /* Filtre des lots : deux liens côte à côte, le choix en cours rempli. */
+  .batch-filter {
+    @apply grid max-w-md grid-cols-2 rounded-full bg-surface p-1.5 shadow-card;
+  }
+  .batch-filter a {
+    @apply flex min-h-[46px] items-center justify-center rounded-full font-semibold;
+  }
+  .batch-filter a[aria-current] {
+    @apply bg-primary text-surface;
+  }
+}

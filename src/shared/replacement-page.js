@@ -10,8 +10,8 @@ export function replacementPage({ session, action, fields, certificates }) {
     .join('');
   return page({
     title: 'Attention – Attestations de don',
+    heading: 'Des attestations de don vont être remplacées',
     content: `
-    <h1 class="page-title mb-6">Des attestations de don vont être remplacées</h1>
     <div role="alert" class="notice notice-warning mb-4">
       <p class="mb-2 font-semibold">Cette opération change la liste, le poids ou la valeur des lots de ces attestations émises :</p>
       <ul class="list-disc pl-5">${items}</ul>

@@ -1,14 +1,32 @@
-import { page, escapeHtml, csrfField } from '../../shared/html.js';
+import { page, htmlDocument, BRAND, escapeHtml, csrfField } from '../../shared/html.js';
+import { ICONS } from '../../shared/icons.js';
+
+// Connexion et inscription : photo en haut sur téléphone, à gauche sur ordinateur.
+function photoPage({ title, photo, content }) {
+  return htmlDocument({
+    title,
+    body: `
+  <div class="photo-page">
+    <img src="${photo}" alt="" width="900" height="600" class="photo-page__photo">
+    <main id="contenu" class="photo-page__sheet rise">
+    ${BRAND}
+    <h1 class="page-title mb-6 mt-5">${title}</h1>
+    ${content}
+    </main>
+  </div>`,
+  });
+}
 
 export function loginPage({ session, error = '', email = '' }) {
   const errorBlock = error
     ? `<p id="erreur-connexion" role="alert" class="notice notice-error mb-4">${escapeHtml(error)}</p>`
     : '';
   const describedBy = error ? ' aria-describedby="erreur-connexion"' : '';
-  return page({
+  return photoPage({
     title: 'Connexion',
+    photo: '/images/basket.webp',
     content: `
-    <h1 class="page-title mb-6">Connexion</h1>
+    <p class="-mt-4 mb-6 text-muted">Les invendus d’aujourd’hui font les repas de demain.</p>
     ${errorBlock}
     <form method="post" action="/login" class="space-y-4">
       ${csrfField(session)}
@@ -22,7 +40,7 @@ export function loginPage({ session, error = '', email = '' }) {
         <input id="password" name="password" type="password" autocomplete="current-password" required${describedBy}
           class="field mt-1 w-full">
       </div>
-      <button type="submit" class="btn btn-primary">Se connecter</button>
+      <button type="submit" class="btn btn-primary w-full">Se connecter</button>
     </form>
     <p class="mt-6"><a href="/register" class="link">Pas encore de compte ? S’inscrire</a></p>`,
   });
@@ -38,8 +56,8 @@ const NOTIFICATIONS_PURPOSE = {
 function notificationsBox(role, vapidPublicKey) {
   return `
     <section id="notifications" data-vapid-public-key="${escapeHtml(vapidPublicKey)}" hidden
-      aria-labelledby="notifications-titre" class="notice notice-info mb-6 p-4">
-      <h2 id="notifications-titre" class="section-title mb-2">Notifications</h2>
+      aria-labelledby="notifications-titre" class="notifications rise">
+      <h2 id="notifications-titre" class="section-title mb-2 flex items-center gap-2"><span class="notifications__icon">${ICONS.bell}</span>Notifications</h2>
       <div data-state="off" hidden>
         <p class="mb-3">Activez les notifications sur cet appareil ${NOTIFICATIONS_PURPOSE[role]}.</p>
         <button type="button" data-action="subscribe" class="btn btn-secondary w-full">Activer les notifications</button>
@@ -57,29 +75,63 @@ function notificationsBox(role, vapidPublicKey) {
     <script src="/notifications.js" defer></script>`;
 }
 
+// Grande carte photo : l'action principale du Commerce ou de l'Association.
+function heroCard({ href, photo, title, label, icon = '' }) {
+  return `
+    <a href="${href}" class="hero-card rise">
+      <img src="${photo}" alt="" width="900" height="600" class="hero-card__photo">
+      <span class="block p-5">
+        <span class="hero-card__title">${title}</span>
+        <span class="btn btn-highlight w-full">${icon}${label}</span>
+      </span>
+    </a>`;
+}
+
+function photoTile({ href, photo, label }) {
+  return `<a href="${href}" class="tile rise"><img src="${photo}" alt="" width="900" height="600" class="tile__photo"><span class="tile__label">${label}</span></a>`;
+}
+
+function iconTile({ href, icon, label, highlight = false }) {
+  return `<a href="${href}" class="tile rise${highlight ? ' tile-highlight' : ''}">${icon}<span class="tile__label">${label}</span></a>`;
+}
+
+const HOME_BLOCKS = {
+  STORE: `
+    ${heroCard({ href: '/batches/new', photo: '/images/pastries.webp', title: 'Des invendus aujourd’hui&nbsp;?', label: 'Déclarer un lot', icon: ICONS.plusCircle })}
+    <div class="tiles">
+      ${photoTile({ href: '/batches', photo: '/images/apples.webp', label: 'Mes lots' })}
+      ${iconTile({ href: '/certificates', icon: ICONS.certificate, label: 'Mes attestations de don', highlight: true })}
+    </div>`,
+  ASSOCIATION: `
+    ${heroCard({ href: '/available-batches', photo: '/images/basket.webp', title: 'Des denrées à collecter&nbsp;?', label: 'Lots disponibles' })}
+    <div class="tiles">
+      ${photoTile({ href: '/reservations', photo: '/images/apples.webp', label: 'Mes réservations' })}
+      ${iconTile({ href: '/cold-capacity', icon: ICONS.chilled, label: 'Capacité de froid', highlight: true })}
+    </div>`,
+  COORDINATOR: `
+    <div class="tiles tiles--row">
+      ${iconTile({ href: '/monitoring/batches', icon: ICONS.list, label: 'Suivi des lots', highlight: true })}
+      ${iconTile({ href: '/certificates/new', icon: ICONS.certificate, label: 'Produire une attestation de don' })}
+      ${iconTile({ href: '/monitoring/indicators', icon: ICONS.chart, label: 'Indicateurs trimestriels' })}
+      ${iconTile({ href: '/registrations', icon: ICONS.userPlus, label: 'Inscriptions en attente' })}
+    </div>`,
+};
+
 export function homePage({ session, vapidPublicKey }) {
+  const { role, organization_name: name } = session.account;
   return page({
     title: 'Accueil',
+    heading: `Bonjour, ${name}`,
+    overlap: true,
+    wide: true,
     content: `
-    <h1 class="page-title mb-6">Accueil</h1>
-    <p class="mb-6">Connecté en tant que ${escapeHtml(session.account.organization_name)}.</p>
-    ${session.account.role === 'COORDINATOR' ? '' : notificationsBox(session.account.role, vapidPublicKey)}
-    ${session.account.role === 'COORDINATOR' ? `
-    <p class="mb-2"><a href="/monitoring/batches" class="link">Suivi des lots</a></p>
-    <p class="mb-2"><a href="/certificates/new" class="link">Produire une attestation de don</a></p>
-    <p class="mb-2"><a href="/monitoring/indicators" class="link">Indicateurs trimestriels</a></p>
-    <p class="mb-6"><a href="/registrations" class="link">Inscriptions en attente</a></p>` : ''}
-    ${session.account.role === 'STORE' ? `
-    <p class="mb-4"><a href="/batches/new" class="btn btn-primary w-full">Déclarer un lot</a></p>
-    <p class="mb-2"><a href="/batches" class="link">Mes lots</a></p>
-    <p class="mb-6"><a href="/certificates" class="link">Mes attestations de don</a></p>` : ''}
-    ${session.account.role === 'ASSOCIATION' ? `
-    <p class="mb-4"><a href="/available-batches" class="btn btn-primary w-full">Lots disponibles</a></p>
-    <p class="mb-2"><a href="/reservations" class="link">Mes réservations</a></p>
-    <p class="mb-6"><a href="/cold-capacity" class="link">Capacité de froid</a></p>` : ''}
-    <form method="post" action="/logout">
+    <div class="home">
+    ${HOME_BLOCKS[role]}
+    ${role === 'COORDINATOR' ? '' : notificationsBox(role, vapidPublicKey)}
+    </div>
+    <form method="post" action="/logout" class="mt-8">
       ${csrfField(session)}
-      <button type="submit" class="btn btn-secondary">Se déconnecter</button>
+      <button type="submit" class="btn btn-secondary">${ICONS.signOut}Se déconnecter</button>
     </form>`,
   });
 }
@@ -102,10 +154,10 @@ export function registerPage({ session, error = '', values = {} }) {
         </div>`;
     })
     .join('');
-  return page({
+  return photoPage({
     title: 'Inscription',
+    photo: '/images/apples.webp',
     content: `
-    <h1 class="page-title mb-6">Inscription</h1>
     ${errorBlock}
     <form method="post" action="/register" class="space-y-4">
       ${csrfField(session)}
@@ -133,7 +185,7 @@ export function registerPage({ session, error = '', values = {} }) {
         <input id="password" name="password" type="password" autocomplete="new-password" required${describedBy}
           class="field mt-1 w-full">
       </div>
-      <button type="submit" class="btn btn-primary">S’inscrire</button>
+      <button type="submit" class="btn btn-primary w-full">S’inscrire</button>
     </form>
     <p class="mt-6"><a href="/login" class="link">Déjà inscrit ? Se connecter</a></p>`,
   });
@@ -143,7 +195,6 @@ export function registeredPage() {
   return page({
     title: 'Inscription enregistrée',
     content: `
-    <h1 class="page-title mb-6">Inscription enregistrée</h1>
     <p>Votre inscription est en attente de validation par la Coordination. Vous recevrez un e-mail dès qu’elle aura été examinée.</p>`,
   });
 }
@@ -153,10 +204,10 @@ export function registrationsPage({ session, accounts }) {
     .map((account) => `
       <li class="card">
         <h2 class="section-title">${escapeHtml(account.organization_name)}</h2>
-        <dl class="mb-4">
-          <dt class="font-semibold">Type</dt><dd>${ROLE_LABELS[account.role]}</dd>
-          <dt class="font-semibold">Adresse</dt><dd>${escapeHtml(account.address)}</dd>
-          <dt class="font-semibold">Adresse e-mail</dt><dd>${escapeHtml(account.email)}</dd>
+        <dl class="details mb-4 mt-2">
+          <div class="col-span-2"><dt>Type</dt><dd>${ROLE_LABELS[account.role]}</dd></div>
+          <div class="col-span-2"><dt>Adresse</dt><dd>${escapeHtml(account.address)}</dd></div>
+          <div class="col-span-2"><dt>Adresse e-mail</dt><dd class="break-words">${escapeHtml(account.email)}</dd></div>
         </dl>
         <form method="post" action="/registrations/${account.id}/approve" class="mb-4">
           ${csrfField(session)}
@@ -173,9 +224,9 @@ export function registrationsPage({ session, accounts }) {
     .join('');
   return page({
     title: 'Inscriptions en attente',
+    wide: true,
     content: `
-    <h1 class="page-title mb-6">Inscriptions en attente</h1>
-    ${accounts.length === 0 ? '<p>Aucune inscription en attente.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    ${accounts.length === 0 ? '<p class="card">Aucune inscription en attente.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
@@ -184,7 +235,6 @@ export function alreadyLoggedInPage({ session }) {
   return page({
     title: 'Inscription',
     content: `
-    <h1 class="page-title mb-6">Inscription</h1>
     <p class="mb-6">Vous êtes connecté en tant que ${escapeHtml(session.account.organization_name)}. Pour inscrire une autre structure, déconnectez-vous d’abord.</p>
     <form method="post" action="/logout" class="mb-6">
       ${csrfField(session)}

@@ -8,5 +8,9 @@
 @import './styles/form.css';
 @import './styles/notice.css';
 @import './styles/table.css';
+@import './styles/home.css';
+@import './styles/batch.css';
+@import './styles/motion.css';
+@import './styles/focus.css';
 
 @import 'tailwindcss/utilities';

@@ -35,8 +35,8 @@ export function editBatchPage({ session, batch, values, errors, correctable, can
     : `<p>Un lot « ${STATUS_LABELS[batch.status].toLowerCase()} » ne peut plus être modifié ni annulé.</p>`;
   return page({
     title: summary || cancelError ? 'Erreur – Corriger un lot' : 'Corriger un lot',
+    heading: 'Corriger un lot',
     content: `
-    <h1 class="page-title mb-2">Corriger un lot</h1>
     <p class="mb-6">Statut : <strong>${STATUS_LABELS[batch.status]}</strong></p>
     ${summary}
     ${frozen}${correction}${cancellation}

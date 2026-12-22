@@ -1,5 +1,9 @@
-/* Tableaux de la Coordination (ordinateur). */
+/* Tableaux : suivi des lots et attestations de don. */
 @layer components {
+  /* Petit écran : le tableau défile dans son cadre, pas la page (`relative` y garde les textes `sr-only`). Le cadre prend le focus pour défiler au clavier. */
+  .table-scroll {
+    @apply relative overflow-x-auto print:overflow-visible;
+  }
   .data-table {
     @apply w-full border-collapse bg-surface text-left;
   }

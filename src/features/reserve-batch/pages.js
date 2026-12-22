@@ -1,4 +1,6 @@
 import { page, escapeHtml, csrfField, COLD_LABELS, formatLocal, formatDecimal } from '../../shared/html.js';
+import { batchHead, detail } from '../../shared/batch-card.js';
+import { ICONS } from '../../shared/icons.js';
 
 const NAME_ERROR = 'Indiquez le prénom du bénévole qui retirera le lot.';
 
@@ -11,7 +13,7 @@ function reserveForm(session, batch, nameError) {
     : '';
   const invalid = error ? ` aria-invalid="true" aria-describedby="erreur-${id}"` : '';
   return `
-        <form method="post" action="/batches/${batch.id}/reserve" class="mt-4 space-y-2">
+        <form method="post" action="/batches/${batch.id}/reserve" class="mt-5 space-y-2 border-t border-line-subtle pt-5">
           ${csrfField(session)}
           <label for="${id}" class="label">Prénom du bénévole qui retirera le lot</label>
           <input id="${id}" name="reserved_by_name" type="text" required${invalid} class="field w-full">
@@ -26,22 +28,17 @@ export function availableBatchesPage({ session, batches, coldCapacity, filtered,
       // Filtre désactivé : le texte signale le lot que l'association ne peut pas réserver,
       // et aucun formulaire n'est proposé.
       const compatible = coldCapacity.includes(batch.cold_requirement);
-      const incompatibleNotice = compatible
-        ? ''
-        : '<p class="mb-2 font-semibold">Incompatible avec votre capacité de froid</p>';
       return `
-      <li class="card">
-        <h2 class="section-title">${escapeHtml(batch.nature)}</h2>
-        ${incompatibleNotice}
-        <dl class="grid grid-cols-2 gap-x-4 gap-y-1">
-          <dt class="font-semibold">Quantité</dt><dd>${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}</dd>
-          <dt class="font-semibold">Poids</dt><dd>${escapeHtml(formatDecimal(batch.weight_kg))} kg</dd>
-          <dt class="font-semibold">Date limite</dt><dd>${escapeHtml(batch.date_type)} ${escapeHtml(formatLocal(batch.expiry_date))}</dd>
-          <dt class="font-semibold">Créneau de retrait</dt><dd>du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end))}</dd>
-          <dt class="font-semibold">Froid</dt><dd>${COLD_LABELS[batch.cold_requirement]}</dd>
-          <dt class="font-semibold">Commerce</dt><dd>${escapeHtml(batch.organization_name)}<br>${escapeHtml(batch.address)}</dd>
+      <li class="card rise">
+        ${batchHead(batch)}
+        <dl class="details">
+          ${detail('Quantité', `${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}`)}
+          ${detail('Poids', `${escapeHtml(formatDecimal(batch.weight_kg))} kg`)}
+          ${detail('Date limite', `${escapeHtml(batch.date_type)} ${escapeHtml(formatLocal(batch.expiry_date))}`, ICONS.calendar)}
+          ${detail('Créneau de retrait', `du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end))}`, ICONS.clock)}
+          ${detail('Commerce', `${escapeHtml(batch.organization_name)}<br>${escapeHtml(batch.address)}`, ICONS.mapPin)}
         </dl>
-        ${compatible ? reserveForm(session, batch, nameError) : ''}
+        ${compatible ? reserveForm(session, batch, nameError) : '<p class="mt-5 font-semibold text-danger">Incompatible avec votre capacité de froid</p>'}
       </li>`;
     })
     .join('');
@@ -54,18 +51,25 @@ export function availableBatchesPage({ session, batches, coldCapacity, filtered,
     notice = `<p role="alert" class="notice notice-error mb-4">
       <a href="#reserved_by_name-${nameError}" class="link">${NAME_ERROR}</a></p>`;
   }
+  const filter = `
+    <nav aria-label="Filtrer les lots" class="batch-filter mb-4">
+      <a href="/available-batches"${filtered ? ' aria-current="true"' : ''}>Compatibles</a>
+      <a href="/available-batches?all=1"${filtered ? '' : ' aria-current="true"'}>Tous les lots</a>
+    </nav>`;
   const filterNotice = filtered
-    ? `<p class="mb-6">Seuls les lots compatibles avec votre <a href="/cold-capacity" class="link">capacité de froid</a> sont affichés.
-      <a href="/available-batches?all=1" class="link">Afficher tous les lots</a></p>`
-    : `<p class="mb-6">Tous les lots sont affichés.
-      <a href="/available-batches" class="link">N’afficher que les lots compatibles avec ma capacité de froid</a></p>`;
+    ? 'Seuls les lots compatibles avec votre <a href="/cold-capacity" class="link">capacité de froid</a> sont affichés.'
+    : 'Tous les lots sont affichés, même ceux que votre <a href="/cold-capacity" class="link">capacité de froid</a> ne permet pas de réserver.';
   return page({
     title: nameError ? 'Erreur – Lots disponibles' : 'Lots disponibles',
+    heading: 'Lots disponibles',
+    overlap: true,
+    photo: '/images/tomatoes.webp',
+    wide: true,
     content: `
-    <h1 class="page-title mb-6">Lots disponibles</h1>
+    ${filter}
     ${notice}
-    ${filterNotice}
-    ${batches.length === 0 ? '<p>Aucun lot disponible pour l’instant.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    <p class="mb-4">${filterNotice}</p>
+    ${batches.length === 0 ? '<p class="card">Aucun lot disponible pour l’instant.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
 }
@@ -89,8 +93,8 @@ export function coldCapacityPage({ session, coldCapacity, saved = false, error =
     : '';
   return page({
     title: error ? 'Erreur – Capacité de froid' : 'Capacité de froid',
+    heading: 'Capacité de froid',
     content: `
-    <h1 class="page-title mb-6">Capacité de froid</h1>
     ${notice}${alert}
     <form method="post" action="/cold-capacity" class="space-y-4">
       ${csrfField(session)}
@@ -117,7 +121,7 @@ function confirmPickupForm(session, batch, nameError) {
     : '';
   const invalid = error ? ` aria-invalid="true" aria-describedby="erreur-${id}"` : '';
   return `
-        <form method="post" action="/batches/${batch.id}/confirm-pickup" class="mt-4 space-y-2">
+        <form method="post" action="/batches/${batch.id}/confirm-pickup" class="mt-5 space-y-2 border-t border-line-subtle pt-5">
           ${csrfField(session)}
           <label for="${id}" class="label">Prénom du bénévole qui a retiré le lot</label>
           <input id="${id}" name="collected_by_name" type="text" required value="${escapeHtml(batch.reserved_by_name)}"${invalid} class="field w-full">
@@ -129,14 +133,14 @@ function confirmPickupForm(session, batch, nameError) {
 export function reservationsPage({ session, batches, cancelled = false, collected = false, nameError = null }) {
   const items = batches
     .map((batch) => `
-      <li class="card">
-        <h2 class="section-title">${escapeHtml(batch.nature)}</h2>
-        <dl class="grid grid-cols-2 gap-x-4 gap-y-1">
-          <dt class="font-semibold">Quantité</dt><dd>${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}</dd>
-          <dt class="font-semibold">Poids</dt><dd>${escapeHtml(formatDecimal(batch.weight_kg))} kg</dd>
-          <dt class="font-semibold">Créneau de retrait</dt><dd>du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end))}</dd>
-          <dt class="font-semibold">Commerce</dt><dd>${escapeHtml(batch.organization_name)}<br>${escapeHtml(batch.address)}</dd>
-          <dt class="font-semibold">Bénévole</dt><dd>${escapeHtml(batch.reserved_by_name)}</dd>
+      <li class="card rise">
+        ${batchHead(batch)}
+        <dl class="details">
+          ${detail('Quantité', `${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}`)}
+          ${detail('Poids', `${escapeHtml(formatDecimal(batch.weight_kg))} kg`)}
+          ${detail('Créneau de retrait', `du ${escapeHtml(formatLocal(batch.pickup_start))} au ${escapeHtml(formatLocal(batch.pickup_end))}`, ICONS.clock)}
+          ${detail('Commerce', `${escapeHtml(batch.organization_name)}<br>${escapeHtml(batch.address)}`, ICONS.mapPin)}
+          ${detail('Bénévole', escapeHtml(batch.reserved_by_name), ICONS.user)}
         </dl>
         ${batch.cancellable ? `
         <form method="post" action="/batches/${batch.id}/cancel-reservation" class="mt-4">
@@ -160,10 +164,11 @@ export function reservationsPage({ session, batches, cancelled = false, collecte
   }
   return page({
     title: nameError ? 'Erreur – Mes réservations' : 'Mes réservations',
+    heading: 'Mes réservations',
+    wide: true,
     content: `
-    <h1 class="page-title mb-6">Mes réservations</h1>
     ${notice}
-    ${batches.length === 0 ? '<p>Aucune réservation en cours.</p>' : `<ul class="space-y-4">${items}</ul>`}
+    ${batches.length === 0 ? '<p class="card">Aucune réservation en cours.</p>' : `<ul class="card-grid">${items}</ul>`}
     <p class="mt-6"><a href="/available-batches" class="link">Voir les lots disponibles</a></p>
     <p class="mt-2"><a href="/" class="link">Revenir à l’accueil</a></p>`,
   });
@@ -174,7 +179,6 @@ function refusedPage({ title, message, hint = '', backLink }) {
   return page({
     title,
     content: `
-    <h1 class="page-title mb-6">${title}</h1>
     <p role="alert" class="notice notice-error mb-4">${escapeHtml(message)}</p>
     ${hint}
     <p>${backLink}</p>`,

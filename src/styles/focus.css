@@ -1,0 +1,9 @@
+/* Focus toujours visible (RGAA) : trait bleu, et liseré clair entre l'élément et le trait pour les fonds verts.
+   Importé en dernier, pour passer devant l'ombre des cartes. */
+@layer components {
+  :focus-visible {
+    outline: 3px solid theme('colors.focus');
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px theme('colors.surface');
+  }
+}

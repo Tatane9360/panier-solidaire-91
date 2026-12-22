@@ -1,29 +1,87 @@
-/* Gabarit des pages : en-tête, titres, cartes, liens. Coins arrondis : rounded-lg partout. */
+/* Gabarit des pages : en-tête, titres, cartes, liens. */
 @layer components {
+  /* Posé par-dessus le bandeau du titre, qui porte la couleur ou la photo. */
   .site-header {
-    @apply bg-primary py-3 text-white;
+    @apply absolute inset-x-0 top-0 z-10 pt-5 text-surface print:static print:text-ink;
   }
-  .site-header__name {
-    @apply mx-auto px-4 text-lg font-bold tracking-tight;
+  .brand {
+    @apply flex items-center gap-2.5 font-title text-lg font-bold;
+  }
+  .brand__mark {
+    @apply grid h-10 w-10 place-items-center rounded-full bg-highlight text-primary-hover;
   }
 
-  /* Lien d’évitement : masqué jusqu’à ce qu’il reçoive le focus clavier. */
+  /* Bandeau vert du titre, au bas arrondi. */
+  .page-head {
+    @apply relative overflow-hidden bg-primary-hover pb-10 pt-20 text-surface print:overflow-visible print:bg-transparent print:pb-0 print:pt-6 print:text-ink;
+    border-radius: 0 0 50% 50% / 0 0 32px 32px;
+  }
+  .page-head__photo {
+    @apply absolute inset-0 h-full w-full object-cover;
+  }
+  /* Voile vert : le titre reste lisible sur la photo. */
+  .page-head__veil {
+    @apply absolute inset-0 bg-gradient-to-r from-primary-hover via-primary-hover/90 to-primary-hover/75;
+  }
+  /* Le premier bloc de la page remonte sur le bandeau : il doit avoir un fond opaque. */
+  .page-head--overlap {
+    @apply pb-24;
+  }
+  .page-head--overlap + .page-body {
+    @apply -mt-16 pt-0;
+  }
+  .page-body {
+    @apply relative mx-auto px-5 pb-10 pt-6;
+  }
+
+  /* Bas de page, sur ordinateur : il s'étire pour remplir l'écran sous une page courte. */
+  .page-foot {
+    @apply relative mt-8 hidden min-h-[9rem] grow items-center overflow-hidden bg-primary-hover py-8 font-title text-2xl font-bold leading-tight text-surface lg:flex print:hidden;
+    border-radius: 50% 50% 0 0 / 32px 32px 0 0;
+  }
+  .page-foot__photo {
+    @apply absolute inset-y-0 right-0 h-full w-1/2 object-cover;
+  }
+  .page-foot__veil {
+    @apply absolute inset-y-0 right-0 w-1/2 bg-gradient-to-r from-primary-hover to-primary-hover/20;
+  }
+
   .skip-link {
-    @apply sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded-lg focus:bg-surface focus:p-2 focus:text-ink;
+    @apply sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-20 focus:rounded-field focus:bg-surface focus:px-4 focus:py-2 focus:text-ink;
   }
 
   .page-title {
-    @apply text-2xl font-bold tracking-tight text-ink;
+    @apply break-words font-title text-3xl font-bold leading-tight tracking-tight;
   }
   .section-title {
-    @apply text-lg font-bold text-ink;
+    @apply font-title text-xl font-bold leading-tight text-ink;
+  }
+
+  /* Liste de cartes : 1 colonne sur téléphone, 2 sur tablette, 3 sur ordinateur. */
+  .card-grid {
+    @apply grid gap-4 md:grid-cols-2 lg:grid-cols-3;
   }
 
   .card {
-    @apply rounded-lg border border-line-subtle bg-surface p-4;
+    @apply overflow-hidden rounded-card bg-surface p-5 shadow-card;
   }
 
   .link {
-    @apply font-medium text-primary underline underline-offset-2 hover:text-primary-hover;
+    @apply font-semibold text-primary-hover underline underline-offset-4 hover:text-primary;
+  }
+
+  .icon {
+    @apply block shrink-0;
+  }
+
+  /* Connexion et inscription : la photo au-dessus du formulaire, ou à sa gauche sur un écran large. */
+  .photo-page {
+    @apply overflow-hidden lg:grid lg:min-h-screen lg:grid-cols-2;
+  }
+  .photo-page__photo {
+    @apply h-72 w-full object-cover lg:h-full;
+  }
+  .photo-page__sheet {
+    @apply relative mx-auto -mt-14 w-full max-w-lg rounded-t-[48px] bg-canvas px-6 pb-10 pt-7 lg:mt-0 lg:self-center lg:rounded-none;
   }
 }
