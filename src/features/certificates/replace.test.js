@@ -25,7 +25,7 @@ const collectedBatch = (storeId, fields) => env.insertBatch(storeId, {
 const NOVEMBER = { period_start: '2026-11-01', period_end: '2026-11-30' };
 
 async function setup() {
-  env.clock.set('2026-11-20T10:00:00Z');
+  env.clock.set('2026-12-01T10:00:00Z');
   const store = await env.createAccount({ role: 'STORE' });
   const coordinator = await env.createAccount({ role: 'COORDINATOR' });
   const client = await env.loginAs(coordinator);

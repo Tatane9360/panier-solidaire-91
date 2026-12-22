@@ -9,7 +9,10 @@ before(async () => {
     config: { issuer: { name: 'Panier Solidaire 91', address: '2 place de la Coordination, 91000 Évry', registration: 'RNA W911000000' } },
   });
 });
-beforeEach(() => env.reset());
+beforeEach(async () => {
+  await env.reset();
+  env.clock.set('2026-12-01T09:00:00Z'); // novembre est terminé : son attestation peut être émise
+});
 after(() => env.close());
 
 async function coordinatorClient() {
@@ -82,7 +85,7 @@ test('certificate shows both identities, the period, the totals and the issue da
   assert.match(body, /du 01\/11\/2026 au 30\/11\/2026/);
   assert.match(body, /Poids total[^]*12,3 kg/);
   assert.match(body, /Valeur totale[^]*30,00 €/);
-  assert.match(body, /Émise le 02\/11\/2026/);
+  assert.match(body, /Émise le 01\/12\/2026/);
 });
 
 test('numbers follow a sequence that restarts every year of issue, in Paris time', async () => {
@@ -183,7 +186,7 @@ test('refuses a period without any collected batch, an invalid period and an acc
   await collectedBatch(store.id);
   const { client } = await coordinatorClient();
 
-  const empty = await issue(client, store, { period_start: '2027-01-01', period_end: '2027-01-31' });
+  const empty = await issue(client, store, { period_start: '2026-10-01', period_end: '2026-10-31' });
   assert.equal(empty.status, 400);
   assert.match(empty.body, /Aucun lot collecté/);
   for (const period of [
@@ -196,6 +199,25 @@ test('refuses a period without any collected batch, an invalid period and an acc
   assert.equal((await issue(client, association)).status, 400);
   assert.equal((await client.post('/certificates', { store_id: 'abc', ...NOVEMBER })).status, 400);
   assert.equal((await certificates()).length, 0);
+});
+
+test('refuses a period that is not over: it must end yesterday at the latest, in Paris time', async () => {
+  const store = await env.createAccount({ role: 'STORE' });
+  await collectedBatch(store.id);
+  const { client } = await coordinatorClient();
+
+  // 22 h 59 UTC le 30 novembre = 23 h 59 à Paris : novembre n'est pas terminé.
+  env.clock.set('2026-11-30T22:59:00Z');
+  const refused = await issue(client, store);
+  assert.equal(refused.status, 400);
+  assert.match(refused.body, /au plus tard hier/);
+  assert.equal((await issue(client, store, NOVEMBER, { confirm: '1' })).status, 400);
+  assert.equal((await certificates()).length, 0);
+  assert.equal((await issue(client, store, { period_start: '2026-11-01', period_end: '2026-11-29' })).status, 303);
+
+  // Une minute plus tard, il est minuit à Paris : novembre est terminé.
+  env.clock.set('2026-11-30T23:00:00Z');
+  assert.equal((await issue(client, store, NOVEMBER, { confirm: '1' })).status, 303);
 });
 
 test('two simultaneous issues get two different numbers', async () => {
