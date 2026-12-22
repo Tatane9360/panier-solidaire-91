@@ -46,6 +46,7 @@ export function errorPage(message) {
 // Gabarit commun. `title` est du texte, `content` du HTML déjà échappé.
 // `wide` élargit la colonne, pour les tableaux de la Coordination sur ordinateur.
 export function page({ title, content, wide = false }) {
+  const width = wide ? 'max-w-6xl' : 'max-w-2xl';
   return `<!doctype html>
 <html lang="fr">
 <head>
@@ -61,9 +62,9 @@ export function page({ title, content, wide = false }) {
 <body>
   <a href="#contenu" class="skip-link">Aller au contenu</a>
   <header class="site-header">
-    <p class="site-header__name ${wide ? 'max-w-6xl' : 'max-w-2xl'}">Panier Solidaire 91</p>
+    <p class="site-header__name ${width}">Panier Solidaire 91</p>
   </header>
-  <main id="contenu" class="mx-auto ${wide ? 'max-w-6xl' : 'max-w-2xl'} px-4 py-6">
+  <main id="contenu" class="mx-auto ${width} px-4 py-6">
 ${content}
   </main>
 </body>

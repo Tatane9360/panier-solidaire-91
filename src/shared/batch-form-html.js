@@ -58,7 +58,7 @@ function radioField({ name, options, values, errors }) {
     .join('');
   return `
       <fieldset id="${name}">
-        <legend class="font-semibold">${LABELS[name]}</legend>
+        <legend class="label">${LABELS[name]}</legend>
         ${radios}
         ${errorMessage(errors, name)}
       </fieldset>`;

@@ -76,12 +76,12 @@ export function monitoringPage({ batches, filters, stores, associations, total, 
   const rows = batches
     .map((batch) => `
         <tr>
-          <td class="p-2">${escapeHtml(batch.nature)}</td>
-          <td class="p-2">${STATUS_LABELS[batch.status]}</td>
-          <td class="p-2">${escapeHtml(batch.store_name)}</td>
-          <td class="p-2">${batch.association_name ? escapeHtml(batch.association_name) : '—'}</td>
-          <td class="p-2">${keyDates(batch)}</td>
-          <td class="p-2">${actions(batch)}</td>
+          <td>${escapeHtml(batch.nature)}</td>
+          <td>${STATUS_LABELS[batch.status]}</td>
+          <td>${escapeHtml(batch.store_name)}</td>
+          <td>${batch.association_name ? escapeHtml(batch.association_name) : '—'}</td>
+          <td>${keyDates(batch)}</td>
+          <td>${actions(batch)}</td>
         </tr>`)
     .join('');
   const table = batches.length === 0
@@ -90,7 +90,7 @@ export function monitoringPage({ batches, filters, stores, associations, total, 
     <table class="data-table">
       <caption class="mb-2 text-left font-semibold">${total} lot${total > 1 ? 's' : ''}</caption>
       <thead>
-        <tr><th scope="col" class="p-2">Nature</th><th scope="col" class="p-2">Statut</th><th scope="col" class="p-2">Commerce</th><th scope="col" class="p-2">Association</th><th scope="col" class="p-2">Dates clés</th><th scope="col" class="p-2">Actions</th></tr>
+        <tr><th scope="col">Nature</th><th scope="col">Statut</th><th scope="col">Commerce</th><th scope="col">Association</th><th scope="col">Dates clés</th><th scope="col">Actions</th></tr>
       </thead>
       <tbody>${rows}
       </tbody>

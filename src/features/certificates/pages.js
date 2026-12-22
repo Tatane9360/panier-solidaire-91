@@ -1,7 +1,5 @@
 import { page, escapeHtml, csrfField, formatLocal, formatDecimal } from '../../shared/html.js';
 
-const FIELD_CLASS = 'field mt-1 w-full';
-
 function errorSummary(errors) {
   const items = Object.entries(errors)
     .map(([name, message]) => `<li><a href="#${name}" class="link">${escapeHtml(message)}</a></li>`)
@@ -18,7 +16,7 @@ function field({ name, label, type, values, errors }) {
   return `
       <div>
         <label for="${name}" class="label">${label}</label>
-        <input id="${name}" name="${name}" type="${type}" required value="${escapeHtml(values[name] ?? '')}"${invalid} class="${FIELD_CLASS}">
+        <input id="${name}" name="${name}" type="${type}" required value="${escapeHtml(values[name] ?? '')}"${invalid} class="field mt-1 w-full">
         ${errors[name] ? `<p id="erreur-${name}" class="error-text mt-1">${escapeHtml(errors[name])}</p>` : ''}
       </div>`;
 }
@@ -37,7 +35,7 @@ export function certificateFormPage({ session, stores, values, errors }) {
       ${csrfField(session)}
       <div>
         <label for="store_id" class="label">Commerce</label>
-        <select id="store_id" name="store_id" required${errors.store_id ? ' aria-invalid="true" aria-describedby="erreur-store_id"' : ''} class="${FIELD_CLASS}">
+        <select id="store_id" name="store_id" required${errors.store_id ? ' aria-invalid="true" aria-describedby="erreur-store_id"' : ''} class="field mt-1 w-full">
           <option value="">Choisir un commerce</option>${options}
         </select>
         ${errors.store_id ? `<p id="erreur-store_id" class="error-text mt-1">${escapeHtml(errors.store_id)}</p>` : ''}
@@ -84,11 +82,11 @@ export function certificatePage({ certificate, batches, issuer, backLink }) {
   const rows = batches
     .map((batch) => `
         <tr>
-          <td class="p-2">${escapeHtml(batch.nature)}</td>
-          <td class="p-2">${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}</td>
-          <td class="p-2">${escapeHtml(formatLocal(batch.collected_at))}</td>
-          <td class="p-2 text-right">${kg(batch.weight_kg)}</td>
-          <td class="p-2 text-right">${euro(batch.value_eur)}</td>
+          <td>${escapeHtml(batch.nature)}</td>
+          <td>${escapeHtml(batch.quantity)} ${escapeHtml(batch.quantity_unit)}</td>
+          <td>${escapeHtml(formatLocal(batch.collected_at))}</td>
+          <td class="text-right">${kg(batch.weight_kg)}</td>
+          <td class="text-right">${euro(batch.value_eur)}</td>
         </tr>`)
     .join('');
   const issuerLines = [issuer.address, issuer.registration].filter(Boolean).map((line) => `<br>${escapeHtml(line)}`).join('');
@@ -106,7 +104,7 @@ export function certificatePage({ certificate, batches, issuer, backLink }) {
     <p class="mb-4">Dons collectés du ${escapeHtml(formatLocal(certificate.period_start))} au ${escapeHtml(formatLocal(certificate.period_end))} (bornes incluses).</p>
     <table class="data-table mb-6">
       <caption class="sr-only">Lots collectés</caption>
-      <thead><tr><th scope="col" class="p-2">Nature</th><th scope="col" class="p-2">Quantité</th><th scope="col" class="p-2">Collecté le</th><th scope="col" class="p-2 text-right">Poids</th><th scope="col" class="p-2 text-right">Valeur</th></tr></thead>
+      <thead><tr><th scope="col">Nature</th><th scope="col">Quantité</th><th scope="col">Collecté le</th><th scope="col" class="text-right">Poids</th><th scope="col" class="text-right">Valeur</th></tr></thead>
       <tbody>${rows}
       </tbody>
     </table>
@@ -124,9 +122,9 @@ export function certificatesListPage({ certificates }) {
   const rows = certificates
     .map((certificate) => `
         <tr>
-          <td class="p-2"><a href="/certificates/${certificate.id}" class="link">${escapeHtml(certificate.number)}</a>${certificate.status === 'REPLACED' ? ' (remplacée)' : ''}</td>
-          <td class="p-2">du ${escapeHtml(formatLocal(certificate.period_start))} au ${escapeHtml(formatLocal(certificate.period_end))}</td>
-          <td class="p-2">${escapeHtml(formatLocal(certificate.issued_at))}</td>
+          <td><a href="/certificates/${certificate.id}" class="link">${escapeHtml(certificate.number)}</a>${certificate.status === 'REPLACED' ? ' (remplacée)' : ''}</td>
+          <td>du ${escapeHtml(formatLocal(certificate.period_start))} au ${escapeHtml(formatLocal(certificate.period_end))}</td>
+          <td>${escapeHtml(formatLocal(certificate.issued_at))}</td>
         </tr>`)
     .join('');
   return page({
@@ -136,7 +134,7 @@ export function certificatesListPage({ certificates }) {
     ${certificates.length === 0 ? '<p class="mb-6">Aucune attestation n’a encore été émise pour votre commerce.</p>' : `
     <table class="data-table mb-6">
       <caption class="sr-only">Attestations émises</caption>
-      <thead><tr><th scope="col" class="p-2">Numéro</th><th scope="col" class="p-2">Période</th><th scope="col" class="p-2">Émise le</th></tr></thead>
+      <thead><tr><th scope="col">Numéro</th><th scope="col">Période</th><th scope="col">Émise le</th></tr></thead>
       <tbody>${rows}
       </tbody>
     </table>`}

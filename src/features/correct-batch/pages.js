@@ -1,8 +1,6 @@
 import { batchFields, errorSummary } from '../../shared/batch-form-html.js';
 import { page, escapeHtml, csrfField, STATUS_LABELS } from '../../shared/html.js';
 
-const BUTTON = 'btn w-full';
-
 // Un seul écran : correction des champs (DECLARED, RESERVED) et annulation (DECLARED, RESERVED, COLLECTED).
 export function editBatchPage({ session, batch, values, errors, correctable, cancellable, cancelError }) {
   const summary = errorSummary(errors, 'La correction n’a pas pu être enregistrée :');
@@ -16,7 +14,7 @@ export function editBatchPage({ session, batch, values, errors, correctable, can
         <label for="reason" class="label">Motif (facultatif)</label>
         <input id="reason" name="reason" type="text" value="${escapeHtml(values.reason ?? '')}" class="field mt-1 w-full">
       </div>
-      <button type="submit" class="${BUTTON} btn-primary">Enregistrer la correction</button>
+      <button type="submit" class="btn btn-primary w-full">Enregistrer la correction</button>
     </form>`
     : '';
   const cancellation = cancellable
@@ -29,7 +27,7 @@ export function editBatchPage({ session, batch, values, errors, correctable, can
         <label for="cancel-reason" class="label">Motif (obligatoire)</label>
         <input id="cancel-reason" name="reason" type="text" required${cancelError ? ' aria-invalid="true" aria-describedby="erreur-cancel-reason"' : ''} class="field mt-1 w-full">
       </div>
-      <button type="submit" class="${BUTTON} btn-danger">Annuler le lot</button>
+      <button type="submit" class="btn btn-danger w-full">Annuler le lot</button>
     </form>`
     : '';
   const frozen = correctable || cancellable

@@ -115,7 +115,7 @@ export function registerPage({ session, error = '', values = {} }) {
           class="field mt-1 w-full">
       </div>
       <fieldset>
-        <legend class="font-semibold">Type de structure</legend>
+        <legend class="label">Type de structure</legend>
         ${roleOptions}
       </fieldset>
       <div>

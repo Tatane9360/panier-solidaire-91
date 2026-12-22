@@ -95,7 +95,7 @@ export function coldCapacityPage({ session, coldCapacity, saved = false, error =
     <form method="post" action="/cold-capacity" class="space-y-4">
       ${csrfField(session)}
       <fieldset${error ? ' aria-describedby="erreur-cold_capacity"' : ''}>
-        <legend class="font-semibold">Niveaux de température que votre association sait respecter</legend>
+        <legend class="label">Niveaux de température que votre association sait respecter</legend>
         ${boxes}
       </fieldset>
       <p>La modification s’applique à vos prochaines réservations.</p>
