@@ -101,7 +101,7 @@ test('a failing push service is logged and does not block the declaration', asyn
 test('a failing search for the associations to notify is logged and does not block the declaration', async (t) => {
   const { client } = await loggedIn({ role: 'STORE' });
   const logged = t.mock.method(console, 'error', () => {});
-  // Colonne lue seulement par cette recherche : la renommer simule une panne après l'enregistrement du lot.
+  // Pendant la déclaration, seule cette recherche lit cette colonne : la renommer simule une panne après l'enregistrement du lot.
   await env.db.query('ALTER TABLE account RENAME COLUMN cold_capacity TO unavailable');
   try {
     const response = await declare(client);
