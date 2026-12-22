@@ -62,14 +62,14 @@
     @apply block shrink-0;
   }
 
-  /* Connexion : la photo au-dessus du formulaire, ou à sa gauche sur un écran large. */
-  .login {
+  /* Connexion et inscription : la photo au-dessus du formulaire, ou à sa gauche sur un écran large. */
+  .photo-page {
     @apply overflow-hidden lg:grid lg:min-h-screen lg:grid-cols-2;
   }
-  .login__photo {
+  .photo-page__photo {
     @apply h-72 w-full object-cover lg:h-full;
   }
-  .login__sheet {
+  .photo-page__sheet {
     @apply relative mx-auto -mt-14 w-full max-w-lg rounded-t-[48px] bg-canvas px-6 pb-10 pt-7 lg:mt-0 lg:self-center lg:rounded-none;
   }
 }

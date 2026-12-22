@@ -1,20 +1,32 @@
 import { page, htmlDocument, BRAND, escapeHtml, csrfField } from '../../shared/html.js';
 import { ICONS } from '../../shared/icons.js';
 
+// Connexion et inscription : photo en haut sur téléphone, à gauche sur ordinateur.
+function photoPage({ title, photo, content }) {
+  return htmlDocument({
+    title,
+    body: `
+  <div class="photo-page">
+    <img src="${photo}" alt="" width="900" height="600" class="photo-page__photo">
+    <main id="contenu" class="photo-page__sheet rise">
+    ${BRAND}
+    <h1 class="page-title mb-6 mt-5">${title}</h1>
+    ${content}
+    </main>
+  </div>`,
+  });
+}
+
 export function loginPage({ session, error = '', email = '' }) {
   const errorBlock = error
     ? `<p id="erreur-connexion" role="alert" class="notice notice-error mb-4">${escapeHtml(error)}</p>`
     : '';
   const describedBy = error ? ' aria-describedby="erreur-connexion"' : '';
-  return htmlDocument({
+  return photoPage({
     title: 'Connexion',
-    body: `
-  <div class="login">
-    <img src="/images/basket.webp" alt="" width="900" height="616" class="login__photo">
-    <main id="contenu" class="login__sheet rise">
-    ${BRAND}
-    <h1 class="page-title mt-5">Connexion</h1>
-    <p class="mb-6 mt-2 text-muted">Les invendus d’aujourd’hui font les repas de demain.</p>
+    photo: '/images/basket.webp',
+    content: `
+    <p class="-mt-4 mb-6 text-muted">Les invendus d’aujourd’hui font les repas de demain.</p>
     ${errorBlock}
     <form method="post" action="/login" class="space-y-4">
       ${csrfField(session)}
@@ -30,9 +42,7 @@ export function loginPage({ session, error = '', email = '' }) {
       </div>
       <button type="submit" class="btn btn-primary w-full">Se connecter</button>
     </form>
-    <p class="mt-6"><a href="/register" class="link">Pas encore de compte ? S’inscrire</a></p>
-    </main>
-  </div>`,
+    <p class="mt-6"><a href="/register" class="link">Pas encore de compte ? S’inscrire</a></p>`,
   });
 }
 
@@ -144,8 +154,9 @@ export function registerPage({ session, error = '', values = {} }) {
         </div>`;
     })
     .join('');
-  return page({
+  return photoPage({
     title: 'Inscription',
+    photo: '/images/apples.webp',
     content: `
     ${errorBlock}
     <form method="post" action="/register" class="space-y-4">

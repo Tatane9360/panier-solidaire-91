@@ -27,8 +27,8 @@
     transform: scale(1.05);
   }
 
-  /* Connexion : la photo se pose à l'arrivée. */
-  .login__photo {
+  /* Connexion et inscription : la photo se pose à l'arrivée. */
+  .photo-page__photo {
     animation: settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
