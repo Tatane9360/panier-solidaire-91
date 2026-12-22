@@ -52,7 +52,7 @@ export function availableBatchesPage({ session, batches, coldCapacity, filtered,
       <a href="#reserved_by_name-${nameError}" class="link">${NAME_ERROR}</a></p>`;
   }
   const filter = `
-    <nav aria-label="Filtrer les lots" class="filter mb-4">
+    <nav aria-label="Filtrer les lots" class="batch-filter mb-4">
       <a href="/available-batches"${filtered ? ' aria-current="true"' : ''}>Compatibles</a>
       <a href="/available-batches?all=1"${filtered ? '' : ' aria-current="true"'}>Tous les lots</a>
     </nav>`;

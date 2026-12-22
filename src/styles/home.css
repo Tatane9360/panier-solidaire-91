@@ -14,17 +14,16 @@
     @apply grid grid-cols-2 gap-3.5;
   }
   .tile {
-    @apply flex min-h-[152px] flex-col justify-between overflow-hidden rounded-card bg-surface font-title text-lg font-bold leading-tight text-ink shadow-card
-      transition duration-200 active:scale-[0.97] motion-reduce:transition-none;
+    @apply flex min-h-[152px] flex-col justify-between overflow-hidden rounded-card bg-surface font-title text-lg font-bold leading-tight text-ink shadow-card;
   }
   .tile .icon {
-    @apply m-4 h-12 w-12 text-primary-hover;
+    @apply mx-3 my-4 h-12 w-12 text-primary-hover;
   }
   .tile__photo {
     @apply h-28 w-full object-cover;
   }
   .tile__label {
-    @apply px-4 pb-4 pt-3;
+    @apply px-3 pb-4 pt-3;
   }
   .tile-highlight {
     @apply bg-highlight hover:bg-highlight-hover;
@@ -32,5 +31,8 @@
 
   .notifications {
     @apply rounded-card bg-primary-soft p-5;
+  }
+  .notifications__icon {
+    @apply grid h-11 w-11 place-items-center rounded-full bg-primary text-surface;
   }
 }

@@ -2,7 +2,7 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Apparition des blocs de la page, l'un après l'autre. */
   .rise {
-    animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
   .rise:nth-child(2) {
     animation-delay: 80ms;
@@ -11,12 +11,33 @@
     animation-delay: 160ms;
   }
 
+  /* Retour au toucher, et léger zoom des photos au survol. */
+  .btn,
+  .tile,
+  .hero-card__photo,
+  .tile__photo {
+    transition: transform 0.2s ease-out;
+  }
+  .btn:active,
+  .tile:active {
+    transform: scale(0.97);
+  }
+  .hero-card:hover .hero-card__photo,
+  .tile:hover .tile__photo {
+    transform: scale(1.05);
+  }
+
+  /* Connexion : la photo se pose à l'arrivée. */
+  .login__photo {
+    animation: settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
   /* Confirmation d'une action : le message apparaît, puis la coche rebondit. */
   .notice-success {
-    animation: rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
   .notice-success::before {
-    animation: pop 0.6s 0.1s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation: pop 0.6s 0.1s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
   }
 }
 
@@ -24,6 +45,11 @@
   from {
     opacity: 0;
     transform: translateY(22px);
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.1);
   }
 }
 @keyframes pop {

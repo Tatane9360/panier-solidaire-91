@@ -37,13 +37,13 @@
   }
 
   /* Filtre des lots : deux liens côte à côte, le choix en cours rempli. */
-  .filter {
+  .batch-filter {
     @apply grid grid-cols-2 rounded-full bg-surface p-1.5 shadow-card;
   }
-  .filter a {
+  .batch-filter a {
     @apply flex min-h-[46px] items-center justify-center rounded-full font-semibold;
   }
-  .filter a[aria-current] {
+  .batch-filter a[aria-current] {
     @apply bg-primary text-surface;
   }
 }

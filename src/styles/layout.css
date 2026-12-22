@@ -21,7 +21,7 @@
   }
   /* Voile vert : le titre reste lisible sur la photo. */
   .page-head__veil {
-    @apply absolute inset-0 bg-gradient-to-r from-primary-hover via-primary-hover/90 to-primary-hover/60;
+    @apply absolute inset-0 bg-gradient-to-r from-primary-hover via-primary-hover/90 to-primary-hover/75;
   }
   /* Le premier bloc de la page remonte sur le bandeau : il doit avoir un fond opaque. */
   .page-head--overlap {
@@ -39,7 +39,7 @@
   }
 
   .page-title {
-    @apply font-title text-3xl font-bold leading-tight tracking-tight;
+    @apply break-words font-title text-3xl font-bold leading-tight tracking-tight;
   }
   .section-title {
     @apply font-title text-xl font-bold leading-tight text-ink;
@@ -59,7 +59,7 @@
 
   /* Connexion : la photo au-dessus du formulaire, ou à sa gauche sur un écran large. */
   .login {
-    @apply lg:grid lg:min-h-screen lg:grid-cols-2;
+    @apply overflow-hidden lg:grid lg:min-h-screen lg:grid-cols-2;
   }
   .login__photo {
     @apply h-72 w-full object-cover lg:h-full;

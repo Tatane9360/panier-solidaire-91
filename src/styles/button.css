@@ -1,8 +1,7 @@
 /* Boutons en pilule : une seule hauteur tactile (52 px). */
 @layer components {
   .btn {
-    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center font-bold
-      transition duration-200 active:scale-[0.97] motion-reduce:transition-none;
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-center font-bold;
   }
   .btn-primary {
     @apply bg-primary text-surface hover:bg-primary-hover;

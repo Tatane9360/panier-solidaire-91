@@ -47,7 +47,7 @@ function notificationsBox(role, vapidPublicKey) {
   return `
     <section id="notifications" data-vapid-public-key="${escapeHtml(vapidPublicKey)}" hidden
       aria-labelledby="notifications-titre" class="notifications rise">
-      <h2 id="notifications-titre" class="section-title mb-2 flex items-center gap-2">${ICONS.bell}Notifications</h2>
+      <h2 id="notifications-titre" class="section-title mb-2 flex items-center gap-2"><span class="notifications__icon">${ICONS.bell}</span>Notifications</h2>
       <div data-state="off" hidden>
         <p class="mb-3">Activez les notifications sur cet appareil ${NOTIFICATIONS_PURPOSE[role]}.</p>
         <button type="button" data-action="subscribe" class="btn btn-secondary w-full">Activer les notifications</button>
@@ -78,23 +78,23 @@ function heroCard({ href, photo, title, label, icon = '' }) {
 }
 
 function photoTile({ href, photo, label }) {
-  return `<a href="${href}" class="tile"><img src="${photo}" alt="" width="900" height="600" class="tile__photo"><span class="tile__label">${label}</span></a>`;
+  return `<a href="${href}" class="tile rise"><img src="${photo}" alt="" width="900" height="600" class="tile__photo"><span class="tile__label">${label}</span></a>`;
 }
 
 function iconTile({ href, icon, label, highlight = false }) {
-  return `<a href="${href}" class="tile${highlight ? ' tile-highlight' : ''}">${icon}<span class="tile__label">${label}</span></a>`;
+  return `<a href="${href}" class="tile rise${highlight ? ' tile-highlight' : ''}">${icon}<span class="tile__label">${label}</span></a>`;
 }
 
-const HOME_LINKS = {
+const HOME_BLOCKS = {
   STORE: `
     ${heroCard({ href: '/batches/new', photo: '/images/pastries.webp', title: 'Des invendus aujourd’hui&nbsp;?', label: 'Déclarer un lot', icon: ICONS.plusCircle })}
-    <div class="tiles rise">
+    <div class="tiles">
       ${photoTile({ href: '/batches', photo: '/images/apples.webp', label: 'Mes lots' })}
       ${iconTile({ href: '/certificates', icon: ICONS.certificate, label: 'Mes attestations de don', highlight: true })}
     </div>`,
   ASSOCIATION: `
     ${heroCard({ href: '/available-batches', photo: '/images/basket.webp', title: 'Des denrées à collecter&nbsp;?', label: 'Lots disponibles' })}
-    <div class="tiles rise">
+    <div class="tiles">
       ${photoTile({ href: '/reservations', photo: '/images/apples.webp', label: 'Mes réservations' })}
       ${iconTile({ href: '/cold-capacity', icon: ICONS.chilled, label: 'Capacité de froid', highlight: true })}
     </div>`,
@@ -115,7 +115,7 @@ export function homePage({ session, vapidPublicKey }) {
     overlap: true,
     content: `
     <div class="space-y-3.5">
-    ${HOME_LINKS[role]}
+    ${HOME_BLOCKS[role]}
     ${role === 'COORDINATOR' ? '' : notificationsBox(role, vapidPublicKey)}
     </div>
     <form method="post" action="/logout" class="mt-8">
