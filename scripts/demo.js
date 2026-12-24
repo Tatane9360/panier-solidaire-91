@@ -19,6 +19,8 @@ export async function seedDemo(db, clock) {
   const now = clock.now();
   const passwordHash = await hashPassword(DEMO_PASSWORD);
   const parisTime = (days, time) => `${parisDay(now, days)}T${time}`;
+  // Déclarés avant toute réservation ou collecte, quelle que soit l'heure de lancement.
+  const declaredAt = parisTime(-3, '09:00');
 
   await db.withTransaction(async (client) => {
     const { rowCount } = await client.query("SELECT 1 FROM account WHERE email = 'commerce@example.org'");
@@ -43,11 +45,12 @@ export async function seedDemo(db, clock) {
                             pickup_start, pickup_end, cold_requirement, status, submission_token, created_at,
                             collected_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamp AT TIME ZONE 'Europe/Paris',
-                 $10::timestamp AT TIME ZONE 'Europe/Paris', $11, $12, $13, $14,
-                 $15::timestamp AT TIME ZONE 'Europe/Paris')
+                 $10::timestamp AT TIME ZONE 'Europe/Paris', $11, $12, $13,
+                 $14::timestamp AT TIME ZONE 'Europe/Paris', $15::timestamp AT TIME ZONE 'Europe/Paris')
          RETURNING id`,
         [storeId, fields.nature, fields.quantity, fields.unit, fields.weight, fields.value, fields.expiry,
-          fields.dateType, fields.start, fields.end, fields.cold, fields.status, token, now, fields.collectedAt ?? null],
+          fields.dateType, fields.start, fields.end, fields.cold, fields.status, token, declaredAt,
+          fields.collectedAt ?? null],
       );
       return rows[0].id;
     }
@@ -81,7 +84,7 @@ export async function seedDemo(db, clock) {
       expiry: parisDay(now, 3), dateType: 'DLC', start: parisTime(1, '16:00'), end: parisTime(1, '19:00'),
       cold: 'AMBIENT', status: 'RESERVED',
     });
-    await insertReservation(reservedId, parisTime(0, '08:00'));
+    await insertReservation(reservedId, parisTime(-1, '08:00'));
     const collectedId = await insertBatch('demo-4', {
       nature: 'Conserves de légumes', quantity: 2, unit: 'cartons', weight: 15, value: 35,
       expiry: parisDay(now, 300), dateType: 'DDM', start: parisTime(-1, '14:00'), end: parisTime(-1, '18:00'),
