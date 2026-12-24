@@ -73,7 +73,7 @@ _Éviter_ : enlèvement, ramassage
 Passage automatique d'un lot à `EXPIRED` une fois son créneau dépassé.
 
 **Correction** (`batch_history`) :
-Modification ou annulation d'un lot par la Coordination, toujours historisée avec son motif (`reason`).
+Modification, annulation ou collecte tardive d'un lot enregistrée par la Coordination, toujours historisée, avec son motif (`reason`) s'il est obligatoire.
 
 **Signalement** (`batch_report`) :
 Mention, posée par la Coordination, qu'une valeur déclarée paraît incohérente. Il ne modifie pas le lot.

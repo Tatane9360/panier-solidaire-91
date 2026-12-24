@@ -156,7 +156,7 @@ Copier la clé publique dans `VAPID_PUBLIC_KEY` et la clé privée dans `VAPID_P
 
 | Profil | E-mail | Mot de passe | Ce qu'on y voit |
 |---|---|---|---|
-| Commerce | `commerce@example.org` | `demo-panier-91` | « Épicerie des Tilleuls » : des lots déclarés, réservé et collecté |
+| Commerce | `commerce@example.org` | `demo-panier-91` | « Épicerie des Tilleuls » : deux lots déclarés, un réservé, un collecté |
 | Association | `association@example.org` | `demo-panier-91` | « Entraide du Plateau » (ambiant et frais) : lots disponibles, une réservation, une collecte |
 | Coordination | `coordination@example.org` | `change-moi` | Compte créé par `pnpm run install:db` (identifiants `COORDINATOR_EMAIL` et `COORDINATOR_PASSWORD` de `.env`, ici ceux de `.env.example`) ; une inscription en attente (« Boulangerie du Lavoir ») |
 
