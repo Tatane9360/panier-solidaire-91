@@ -41,6 +41,24 @@ test('each demo account logs in and sees its fictitious data', async () => {
   assert.match((await coordinator.get('/registrations')).body, /Boulangerie du Lavoir/);
 });
 
+test('demo batches are declared, then reserved, then collected, all in the past', async () => {
+  env.clock.set('2026-12-10T05:00:00Z'); // 6 h à Paris : avant l'ouverture des commerces
+  await seedDemo(env.db, env.clock);
+
+  const coordinator = await logIn('coordination@example.org', 'change-moi');
+  const page = (await coordinator.get('/monitoring/batches')).body;
+  const datesOf = (nature) => {
+    const row = page.split('<tr>').find((part) => part.includes(`<td>${nature}</td>`));
+    return [...row.matchAll(/<li>((?:Déclaré|Réservé|Collecté) le [^<]+)<\/li>/g)].map((match) => match[1]);
+  };
+  assert.deepEqual(datesOf('Pain et viennoiseries'), ['Déclaré le 07/12/2026 09:00']);
+  assert.deepEqual(datesOf('Yaourts nature'), ['Déclaré le 07/12/2026 09:00']);
+  assert.deepEqual(datesOf('Fruits et légumes'), ['Déclaré le 07/12/2026 09:00', 'Réservé le 09/12/2026 08:00']);
+  assert.deepEqual(datesOf('Conserves de légumes'), [
+    'Déclaré le 07/12/2026 09:00', 'Réservé le 08/12/2026 10:00', 'Collecté le 09/12/2026 15:30',
+  ]);
+});
+
 test('running the demo script twice creates nothing more', async () => {
   await seedDemo(env.db, env.clock);
   await seedDemo(env.db, env.clock);
