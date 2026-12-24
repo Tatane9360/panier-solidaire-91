@@ -5,4 +5,5 @@ Photos CC0 (domaine public), trouvées via Openverse :
 - tomatoes.webp : The World is a Stage, https://stocksnap.io/photo/tomato-fresh-G88ECALHBL
 
 Icônes (check-circle.svg et src/shared/icons.js) : Phosphor Icons, licence MIT, https://phosphoricons.com
+Icônes de l'application (public/icon-192.png, icon-512.png, apple-touch-icon.png) : créées pour ce projet avec l'aide de l'IA (Claude).
 Polices (public/fonts/) : Bricolage Grotesque et Figtree, licence SIL OFL 1.1, textes joints.
