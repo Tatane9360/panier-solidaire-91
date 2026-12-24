@@ -43,7 +43,7 @@
 
 **`batch_history`** (corrections et annulations par la Coordination) : `id`, `batch_id`*, `changed_by`*, `changed_at`*, `field`*, `old_value`, `new_value`, `reason`. `reason` est nullable en base mais **obligatoire côté application** pour une annulation, une collecte tardive ou la correction d'un lot collecté.
 
-**`batch_report`** (signalements) : `id`, `batch_id`*, `reported_by`*, `reported_at`*, `reason`*.
+**`batch_report`** (signalements, **table non créée** : ticket #24, optionnel, non développé) : `id`, `batch_id`*, `reported_by`*, `reported_at`*, `reason`*.
 
 **`donation_certificate`** (attestation) : `id`, `number`* unique (format `PS91-AAAA-NNNN`, séquence annuelle), `store_id`*, `store_name`* et `store_address`* **figés à l'émission** (le compte peut être anonymisé ensuite), `issued_by`*, `period_start`*, `period_end`*, `total_weight_kg`*, `total_value_eur`*, `issued_at`*, `status`* ∈ `ISSUED`, `REPLACED` ; `replaced_by` FK nullable (auto-référence).
 

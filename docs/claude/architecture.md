@@ -27,10 +27,12 @@ Arborescence **imposée**. Chaque dossier de fonctionnalité contient ses routes
 
 ```
 src/features/accounts/        inscription, connexion, validation des inscriptions, abonnement aux notifications
-src/features/declare-batch/   déclaration, suivi et duplication des lots (commerce)
-src/features/reserve-batch/   lots disponibles, réservation, collecte, froid, historique (association)
+src/features/declare-batch/   déclaration et suivi des lots (commerce) ; duplication non développée
+src/features/reserve-batch/   lots disponibles, réservation, collecte, froid (association) ; historique non développé
+src/features/late-pickup/     collecte tardive enregistrée par la Coordination
+src/features/correct-batch/   correction et annulation d'un lot par la Coordination
 src/features/certificates/    attestations de don
-src/features/monitoring/      suivi, correction, export, signalements (Coordination)
+src/features/monitoring/      suivi des lots, export des indicateurs (Coordination) ; signalements non développés
 src/features/expire-batches/  tâche horaire d'expiration
 src/shared/                   base de données, sessions, droits par profil
 src/shared/notifications/     seul module qui envoie des notifications (push, e-mail)
@@ -44,7 +46,7 @@ scripts/                      installation, migrations, démo (`demo.js`), anony
 - **Un dossier de `src/features/` n'importe jamais le contenu d'un autre.** Tout ce qui est partagé passe par `src/shared/`.
 - Chaque feature écrit ses requêtes SQL ; seul `src/shared/` ouvre les connexions et les transactions (pool `pg`, `withTransaction`) ([ADR 0002](../adr/0002-sql-in-features-db-in-shared.md)).
 - Seul `src/shared/notifications/` parle aux services de push et d'e-mail. Les features lui donnent les comptes destinataires ; il retrouve leurs appareils abonnés. Le canal (e-mail, SMS) doit pouvoir changer sans toucher aux règles métier.
-- La libération d'une réservation et la réémission d'une attestation par `monitoring` passent par des fonctions exposées dans `src/shared/`. `expire-batches` passe les lots à `EXPIRED` via `src/shared/`.
+- La libération d'une réservation (`reserve-batch`, `correct-batch`) et la réémission d'une attestation (`correct-batch`, `late-pickup`) passent par des fonctions exposées dans `src/shared/`. `expire-batches` passe les lots à `EXPIRED` via `src/shared/`.
 - Style : couleurs uniquement par tokens (`bg-primary`, `text-danger`…) et composants de `src/styles/` (`btn`, `field`, `notice`…), jamais de couleur brute dans une page ([ADR 0004](../adr/0004-design-tokens-and-css-components.md)).
 - Tout écart à cette arborescence se signale à l'utilisateur.
 

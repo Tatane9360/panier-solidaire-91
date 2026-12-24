@@ -162,8 +162,8 @@ export function reserveBatchRoutes({ db, notifications, clock }) {
   router.get('/reservations', associationOnly, (req, res) => sendReservations(req, res));
 
   // Confirmer la collecte : même verrou FOR UPDATE que la réservation et l'annulation.
-  // Un lot EXPIRED garde son expired_at. L'e-mail part après le COMMIT : un second envoi
-  // du formulaire trouve le lot COLLECTED et est refusé, d'où un seul e-mail par collecte.
+  // Un lot EXPIRED garde son expired_at. La notification part après le COMMIT : un second envoi
+  // du formulaire trouve le lot COLLECTED et est refusé, d'où une seule notification par collecte.
   router.post('/batches/:id/confirm-pickup', associationOnly, async (req, res) => {
     const collectedByName = String(req.body.collected_by_name ?? '').trim();
     if (!isBatchId(req.params.id)) {
