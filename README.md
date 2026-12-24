@@ -81,8 +81,10 @@ Monolithe organisé **par fonctionnalité** : chaque dossier regroupe ses routes
 src/features/accounts/        inscription, connexion, validation des inscriptions, abonnement aux notifications
 src/features/declare-batch/   déclaration et suivi des lots (commerce)
 src/features/reserve-batch/   lots disponibles, réservation, collecte (association)
+src/features/late-pickup/     collecte tardive enregistrée par la Coordination
+src/features/correct-batch/   correction et annulation d'un lot par la Coordination
 src/features/certificates/    attestations de don
-src/features/monitoring/      suivi, corrections, export (Coordination)
+src/features/monitoring/      suivi des lots et export des indicateurs (Coordination)
 src/features/expire-batches/  tâche horaire d'expiration
 src/shared/                   base de données, sessions, contrôle d'accès
 src/shared/notifications/     seul module qui envoie des notifications (push, e-mail)
