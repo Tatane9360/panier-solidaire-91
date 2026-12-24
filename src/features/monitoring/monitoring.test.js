@@ -133,7 +133,9 @@ test('monitoring shows the last page when the requested page is past the end', a
 
 test('monitoring refuses invalid filters', async () => {
   const client = await coordinatorClient();
-  for (const query of ['status=INCONNU', 'from=demain', 'store=abc', 'page=0']) {
+  for (const query of [
+    'status=INCONNU', 'from=demain', 'from=2026-02-31', 'to=2026-02-31', 'from=0000-01-01', 'store=abc', 'page=0',
+  ]) {
     assert.equal((await client.get(`/monitoring/batches?${query}`)).status, 400, query);
   }
 });
