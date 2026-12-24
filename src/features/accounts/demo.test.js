@@ -42,7 +42,7 @@ test('each demo account logs in and sees its fictitious data', async () => {
 });
 
 test('demo batches are declared, then reserved, then collected, all in the past', async () => {
-  env.clock.set('2026-12-10T05:00:00Z'); // 6 h à Paris : avant l'ouverture des commerces
+  env.clock.set('2026-12-09T23:05:00Z'); // 0 h 05 à Paris le 10 : encore le 9 en UTC
   await seedDemo(env.db, env.clock);
 
   const coordinator = await logIn('coordination@example.org', 'change-moi');
