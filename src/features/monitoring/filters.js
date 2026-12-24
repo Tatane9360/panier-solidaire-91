@@ -1,3 +1,4 @@
+import { isDate } from '../../shared/batch-form.js';
 import { STATUS_LABELS } from '../../shared/html.js';
 
 // Ordre des paramètres SQL $1 à $5 de la requête de suivi.
@@ -7,8 +8,8 @@ const isValid = {
   store: (text) => /^\d{1,9}$/.test(text),
   association: (text) => /^\d{1,9}$/.test(text),
   status: (text) => Object.hasOwn(STATUS_LABELS, text),
-  from: (text) => /^\d{4}-\d{2}-\d{2}$/.test(text),
-  to: (text) => /^\d{4}-\d{2}-\d{2}$/.test(text),
+  from: isDate,
+  to: isDate,
 };
 
 // Lit les filtres et la page de l'adresse. Un filtre absent vaut null.

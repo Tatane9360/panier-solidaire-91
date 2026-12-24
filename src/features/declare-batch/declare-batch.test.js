@@ -167,11 +167,16 @@ test('refuses a pickup slot that ends after the expiry date', async () => {
   assert.equal(sameDay.status, 200);
 });
 
-test('refuses a pickup slot that ends before it starts or has already ended', async () => {
+test('refuses a pickup slot that does not exist, ends before it starts or has already ended', async () => {
   const { client } = await loginAsStore();
   const reversed = await review(client, { ...batch, pickup_start: '2026-11-03T18:00', pickup_end: '2026-11-03T14:00' });
   assert.equal(reversed.status, 400);
   assert.match(reversed.body, /id="erreur-pickup_end"/);
+
+  // PostgreSQL refuse l'an 0000.
+  const yearZero = await review(client, { ...batch, pickup_start: '0000-01-01T09:00' });
+  assert.equal(yearZero.status, 400);
+  assert.match(yearZero.body, /id="erreur-pickup_start"/);
 
   // 9 h 30 à Paris, alors que l'horloge indique 10 h.
   const ended = await review(client, { ...batch, pickup_start: '2026-11-02T09:00', pickup_end: '2026-11-02T09:30' });
