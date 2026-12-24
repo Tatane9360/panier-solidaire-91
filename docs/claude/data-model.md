@@ -41,7 +41,7 @@
 - **Index unique partiel sur `batch_id` là où `cancelled_at` est NULL** : une seule réservation active par lot, garantie par la base.
 - Une réservation annulée est conservée (pas de DELETE).
 
-**`batch_history`** (corrections et annulations par la Coordination) : `id`, `batch_id`*, `changed_by`*, `changed_at`*, `field`*, `old_value`, `new_value`, `reason`. `reason` est nullable en base mais **obligatoire côté application** pour une annulation, une collecte tardive ou la correction d'un lot collecté.
+**`batch_history`** (corrections, annulations et collectes tardives enregistrées par la Coordination) : `id`, `batch_id`*, `changed_by`*, `changed_at`*, `field`*, `old_value`, `new_value`, `reason`. `reason` est nullable en base mais **obligatoire côté application** pour une annulation, une collecte tardive ou la correction d'un lot collecté.
 
 **`batch_report`** (signalements, **table non créée** : ticket #24, optionnel, non développé) : `id`, `batch_id`*, `reported_by`*, `reported_at`*, `reason`*.
 
@@ -52,7 +52,7 @@
 ## Points d'attention
 
 - Le lot ne porte pas de FK vers l'association : on la retrouve via `reservation`.
-- Les changements de statut sont datés dans leur table (`reserved_at`, `collected_at`, `expired_at`) ; seules les corrections et annulations de la Coordination vont dans `batch_history`.
+- Les changements de statut sont datés dans leur table (`reserved_at`, `collected_at`, `expired_at`) ; seules les corrections, annulations et collectes tardives enregistrées par la Coordination vont dans `batch_history`.
 - Aucune contrainte en base ne vérifie le `role` des FK (`store_id`, `association_id`) : le contrôle est applicatif.
 - Pas de table pour l'export des indicateurs : il est calculé à la volée.
 

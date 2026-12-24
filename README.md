@@ -97,7 +97,7 @@ Une fonctionnalité n'importe jamais le code d'une autre : ce qui est commun pas
 
 ### Prérequis
 
-- Node.js 26 et pnpm (`corepack enable` active la version de pnpm indiquée dans `package.json`) ;
+- Node.js 26 et pnpm : `npm install -g pnpm@10.18.3` (version indiquée dans `package.json` ; Corepack n'est plus fourni avec Node.js 26) ;
 - PostgreSQL : par Docker Compose, ou installé sur le poste ;
 - facultatif : Mailpit, pour lire en local l'e-mail de décision d'inscription (fourni par Docker Compose).
 
@@ -156,7 +156,7 @@ Copier la clé publique dans `VAPID_PUBLIC_KEY` et la clé privée dans `VAPID_P
 
 | Profil | E-mail | Mot de passe | Ce qu'on y voit |
 |---|---|---|---|
-| Commerce | `commerce@example.org` | `demo-panier-91` | « Épicerie des Tilleuls » : un lot de chaque statut (déclaré, réservé, collecté) |
+| Commerce | `commerce@example.org` | `demo-panier-91` | « Épicerie des Tilleuls » : des lots déclarés, réservé et collecté |
 | Association | `association@example.org` | `demo-panier-91` | « Entraide du Plateau » (ambiant et frais) : lots disponibles, une réservation, une collecte |
 | Coordination | `coordination@example.org` | `change-moi` | Compte créé par `pnpm run install:db` (identifiants `COORDINATOR_EMAIL` et `COORDINATOR_PASSWORD` de `.env`, ici ceux de `.env.example`) ; une inscription en attente (« Boulangerie du Lavoir ») |
 
@@ -169,7 +169,7 @@ Ces mots de passe sont publics : ne jamais lancer `pnpm run demo` sur une base d
 - Les e-mails, les notifications push et l'heure sont simulés pendant les tests, pour vérifier l'expiration et les délais sans attendre.
 - La fusion vers `main` est bloquée si un test échoue.
 - Objectif de charge : 35 lots par heure avec un temps de réponse inférieur à 2 secondes (script Node, voir ci-dessous).
-- Accessibilité : parcours principaux conformes au RGAA 4.1.2.
+- Accessibilité : objectif RGAA 4.1.2 sur les parcours principaux. Contrastes et messages d'erreur sont testés ; aucun audit complet n'a encore été fait.
 
 ### Lancer les tests
 
